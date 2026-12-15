@@ -2,6 +2,7 @@
 Auxiliary sensor functions to convert data from original to engineering units,
 engineering to science units, and to produce derived variables.
 """
+
 import logging
 
 import numpy as np
@@ -67,9 +68,11 @@ def wetlabs_cstar(volts, coefs, decimals=4):
     Notes
     -----
     M and B can be recalculated in the field by measuring voltage in air (A1) and
-    voltage with the path blocked (Y1):
+    voltage with the path blocked (Y1)::
+
         M = (Tw / (W0 - Y0)) * (A0 - Y0) / (A1 - Y1)
         B = -M * Y1
+
     where A0, Y0, and W0 are factory values.
     For transmission relative to water, set Tw = 100%.
 
@@ -115,7 +118,7 @@ def wetlabs_eco_fl(volts, coefs, decimals=4):
         chl = coefs["ScaleFactor"] * (volts - coefs["Vblank"])
     else:
         log.warning(
-                "No dark cast coefficient ('DarkOutput' or 'Vblank'), returning voltage."
+            "No dark cast coefficient ('DarkOutput' or 'Vblank'), returning voltage."
         )
         chl = volts
 

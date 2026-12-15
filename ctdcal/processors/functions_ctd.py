@@ -140,7 +140,7 @@ def sbe9(freq, t_probe, coefs, decimals=4):
         Raw integer measurement from the Digiquartz temperature probe
     coefs : dict
         Dictionary of calibration coefficients
-        (T1, T2, T3, T4, T5, C1, C2, C3, D1, D2, AD590M, AD590B)
+        (T1, T2, T3, T4, T5, C1, C2, C3, D1, D2, AD590M, AD590B, Slope, Offset)
 
     Returns
     -------
@@ -154,6 +154,7 @@ def sbe9(freq, t_probe, coefs, decimals=4):
             + ["C1", "C2", "C3"]
             + ["D1", "D2"]
             + ["AD590M", "AD590B"]
+            + ["Slope", "Offset"]
         ),
     )
     freq_MHz = _check_freq(freq) * 1e-6  # equation expects MHz
@@ -172,7 +173,7 @@ def sbe9(freq, t_probe, coefs, decimals=4):
         * (1 - (coefs["D1"] + coefs["D2"] * t_probe) * w)
         - 14.7
     )
-    p_dbar = coefs['Slope'] * p_dbar + coefs['Offset']
+    p_dbar = coefs["Slope"] * p_dbar + coefs["Offset"]
     return np.around(p_dbar, decimals)
 
 

@@ -1,8 +1,9 @@
 """
 Processes dissolved oxygen data from CTD sensors.
 """
+
 import logging
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import gsw
@@ -41,6 +42,7 @@ def _get_sbe_coef(idx=0):
 
     return tuple(coefs[key] for key in keep_keys)
 
+
 def _PMEL_oxy_eq(coefs, inputs, cc=[1.92634e-4, -4.64803e-2]):
     """
     Modified oxygen equation for SBE 43 used by NOAA/PMEL
@@ -66,7 +68,10 @@ def _PMEL_oxy_eq(coefs, inputs, cc=[1.92634e-4, -4.64803e-2]):
 
     return o2
 
-def prepare_oxy(btl_df, time_df, casts, flag_file, raw_dir, ref_node='oxy', cast_id='SSSCC'):
+
+def prepare_oxy(
+    btl_df, time_df, casts, flag_file, raw_dir, ref_node="oxy", cast_id="SSSCC"
+):
     """
     Calculate oxygen-related variables needed for calibration:
     sigma, oxygen solubility (OS), and bottle oxygen
@@ -90,26 +95,26 @@ def prepare_oxy(btl_df, time_df, casts, flag_file, raw_dir, ref_node='oxy', cast
     """
     # Calculate SA and CT
     btl_df["SA"] = gsw.SA_from_SP(
-        btl_df['CTDSAL'],
-        btl_df['CTDPRS'],
-        btl_df['GPSLON'],
-        btl_df['GPSLAT'],
+        btl_df["CTDSAL"],
+        btl_df["CTDPRS"],
+        btl_df["GPSLON"],
+        btl_df["GPSLAT"],
     )
     btl_df["CT"] = gsw.CT_from_t(
         btl_df["SA"],
-        btl_df['CTDTMP1'],  # oxygen sensor is on primary line (ie t1)
-        btl_df['CTDPRS'],
+        btl_df["CTDTMP1"],  # oxygen sensor is on primary line (ie t1)
+        btl_df["CTDPRS"],
     )
     time_df["SA"] = gsw.SA_from_SP(
-        time_df['CTDSAL'],
-        time_df['CTDPRS'],
-        time_df['GPSLON'],
-        time_df['GPSLAT'],
+        time_df["CTDSAL"],
+        time_df["CTDPRS"],
+        time_df["GPSLON"],
+        time_df["GPSLAT"],
     )
     time_df["CT"] = gsw.CT_from_t(
         time_df["SA"],
-        time_df['CTDTMP1'],  # oxygen sensor is on primary line (ie t1)
-        time_df['CTDPRS'],
+        time_df["CTDTMP1"],  # oxygen sensor is on primary line (ie t1)
+        time_df["CTDPRS"],
     )
 
     # calculate sigma
@@ -120,34 +125,32 @@ def prepare_oxy(btl_df, time_df, casts, flag_file, raw_dir, ref_node='oxy', cast
     btl_df["OS"] = gsw.O2sol(
         btl_df["SA"],
         btl_df["CT"],
-        btl_df['CTDPRS'],
-        btl_df['GPSLON'],
-        btl_df['GPSLAT'],
+        btl_df["CTDPRS"],
+        btl_df["GPSLON"],
+        btl_df["GPSLAT"],
     )
     time_df["OS"] = gsw.O2sol(
         time_df["SA"],
         time_df["CT"],
-        time_df['CTDPRS'],
-        time_df['GPSLON'],
-        time_df['GPSLAT'],
+        time_df["CTDPRS"],
+        time_df["GPSLON"],
+        time_df["GPSLAT"],
     )
     # Convert CTDOXY units
     btl_df["CTDOXY"] = oxy_ml_to_umolkg(btl_df["CTDOXY1"], btl_df["sigma_btl"])
     # Calculate bottle oxygen
     # TODO: this part should be in proc_oxy_btl module
-    btl_df['OXYGEN'] = calculate_bottle_oxygen(
+    btl_df["OXYGEN"] = calculate_bottle_oxygen(
         casts,
         btl_df[cast_id],
         raw_dir,
         btl_df["TITR_VOL"],
         btl_df["TITR_TEMP"],
-        btl_df[['FLASKNO']],
-        cast_id='cast_id',
+        btl_df[["FLASKNO"]],
+        cast_id="cast_id",
     )
-    btl_df['OXYGEN'] = oxy_ml_to_umolkg(
-        btl_df['OXYGEN'], btl_df["sigma_btl"]
-    )
-    btl_df["OXYGEN_FLAG_W"] = nan_values(btl_df['OXYGEN'])
+    btl_df["OXYGEN"] = oxy_ml_to_umolkg(btl_df["OXYGEN"], btl_df["sigma_btl"])
+    btl_df["OXYGEN_FLAG_W"] = nan_values(btl_df["OXYGEN"])
 
     # Load manual OXYGEN flags
     flag_file = Path(flag_file)

@@ -1,6 +1,7 @@
 """
 Classes and functions for flagging data by all modules.
 """
+
 import logging
 
 import numpy as np
@@ -23,22 +24,23 @@ def setup_manual_flags(flagfile):
     ----------
     flagfile : str or path-like
         path to maunal flag file
-   """
+    """
     flagfile = validate_file(flagfile, create=True)
 
-    nodes = ['salt', 'oxygen']
-    keys = ['cast_id', 'bottle_num', 'value', 'notes']
+    nodes = ["salt", "oxygen"]
+    keys = ["cast_id", "bottle_num", "value", "notes"]
     flags = BottleFlags()
     for node in nodes:
         flags.add_node(node, keys)
     flags.save(flagfile)
     return
 
+
 def _flag_btl_data(
     df,
     param=None,
     ref=None,
-    cast_id='SSSCC',
+    cast_id="SSSCC",
     thresh=[0.002, 0.005, 0.010, 0.020],
     f_out=None,
 ):
@@ -74,7 +76,7 @@ def _flag_btl_data(
     df["Flag"] = outliers(df["Diff"])
 
     # Find values that are above the threshold and code questionable
-    df["Flag"] = by_residual(df[param], df[ref], df['CTDPRS'], old_flags=df["Flag"])
+    df["Flag"] = by_residual(df[param], df[ref], df["CTDPRS"], old_flags=df["Flag"])
     df_good = df[df["Flag"] == 2].copy()
     df_ques = df[df["Flag"] == 3].copy()
     df_bad = df[df["Flag"] == 4].copy()
@@ -91,7 +93,7 @@ def _flag_btl_data(
         f_out = str(f_out).split(".pdf")[0] + "_postfit.pdf"
         _intermediate_residual_plot(
             df["Diff"],
-            df['CTDPRS'],
+            df["CTDPRS"],
             df[cast_id],
             show_thresh=True,
             xlabel=xlabel,
@@ -100,7 +102,7 @@ def _flag_btl_data(
         f_out = str(f_out).split(".pdf")[0] + "_flag2.pdf"
         _intermediate_residual_plot(
             df_good["Diff"],
-            df_good['CTDPRS'],
+            df_good["CTDPRS"],
             df_good[cast_id],
             show_thresh=True,
             xlabel=xlabel,
@@ -361,6 +363,7 @@ def quality_by_threshold(values, threshold=1.0):
     bool
     """
     return values >= threshold
+
 
 def quality_by_percent_of_reference(sensor, reference, good=2, bad=3, threshold=0.01):
     """

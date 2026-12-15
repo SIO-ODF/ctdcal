@@ -18,5 +18,3 @@ cfg = get_ctdcal_config()
 log = logging.getLogger(__name__)
 
 warnings.filterwarnings("ignore", "Mean of empty slice.")
-
-

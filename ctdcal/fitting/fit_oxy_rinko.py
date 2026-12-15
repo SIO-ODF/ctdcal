@@ -1,6 +1,7 @@
 """
 Functions for fitting Rinko oxy data to bottle oxy data.
 """
+
 import logging
 from pathlib import Path
 
@@ -13,8 +14,14 @@ from ctdcal.common import get_ssscc_list
 from ctdcal.fitting.fit_oxy import calculate_weights
 from ctdcal.flagging.flag_common import by_percent_diff, quality_by_percent_of_reference
 from ctdcal.plotting.plot_fit import _intermediate_residual_plot
-from ctdcal.processors.functions_oxy import _Uchida_DO_eq, oxy_weighted_residual, RinkoO2Cal, RinkoTMPCal, rinko_oxy_eq, \
-    rinko_curve_fit_eq
+from ctdcal.processors.functions_oxy import (
+    _Uchida_DO_eq,
+    oxy_weighted_residual,
+    RinkoO2Cal,
+    RinkoTMPCal,
+    rinko_oxy_eq,
+    rinko_curve_fit_eq,
+)
 
 cfg = get_ctdcal_config()
 log = logging.getLogger(__name__)
@@ -53,12 +60,14 @@ def find_nearest_neighbors(friends, strangers):
 
 
 def calibrate_rinko(
-        btl_df, time_df,
-        fig_dir, report_dir,
-        oxy_cast_list,
-        fit_groups,
-        cast_id_col="SSSCC",
-        full_cast_list=None
+    btl_df,
+    time_df,
+    fig_dir,
+    report_dir,
+    oxy_cast_list,
+    fit_groups,
+    cast_id_col="SSSCC",
+    full_cast_list=None,
 ):
     """
     Non-linear least squares fit oxygen optode against bottle oxygen.
@@ -88,7 +97,9 @@ def calibrate_rinko(
     good_data = btl_df[btl_df["OXYGEN_FLAG_W"] == 2].copy()
 
     # Fit ALL oxygen stations together to get initial coefficient guess
-    (rinko_coefs0, _) = rinko_oxy_fit(good_data, fig_dir, f_suffix="_r0", cast_id_col=cast_id_col)
+    (rinko_coefs0, _) = rinko_oxy_fit(
+        good_data, fig_dir, f_suffix="_r0", cast_id_col=cast_id_col
+    )
     coefs_df.loc["r0"] = rinko_coefs0  # log for comparison
 
     # make cast list by fit group
@@ -96,10 +107,12 @@ def calibrate_rinko(
 
     # find coeff donors for casts that don't have bottle oxygens
     if full_cast_list is not None:
-        no_oxy_cast_list = [cast for cast in full_cast_list if cast not in oxy_cast_list]
+        no_oxy_cast_list = [
+            cast for cast in full_cast_list if cast not in oxy_cast_list
+        ]
         nearest_neighbors = find_nearest_neighbors(
-                [int(n) for n in oxy_cast_list],
-                [int(n) for n in no_oxy_cast_list],
+            [int(n) for n in oxy_cast_list],
+            [int(n) for n in no_oxy_cast_list],
         )
         donor_casts = [oxy_cast_list[neighbor] for neighbor in nearest_neighbors]
     else:
@@ -109,7 +122,7 @@ def calibrate_rinko(
     for group_idx, fit_group in enumerate(fit_groups):
         # ssscc_sublist = pd.read_csv(fit_group, header=None, dtype="str", comment='#').squeeze().to_list()
         # f_stem = fit_group.stem
-        f_sfx = '_r%s' % group_idx
+        f_sfx = "_r%s" % group_idx
         (rinko_coefs_group, _) = rinko_oxy_fit(
             good_data.loc[good_data[cast_id_col].isin(fit_group)].copy(),
             fig_dir,
@@ -139,10 +152,10 @@ def calibrate_rinko(
                 _Uchida_DO_eq(
                     rinko_coefs_group,
                     (
-                        btl_df.loc[btl_rows, 'U_DEF_poly1'],
-                        btl_df.loc[btl_rows, 'CTDPRS'],
-                        btl_df.loc[btl_rows, 'CTDTMP1'],
-                        btl_df.loc[btl_rows, 'CTDSAL'],
+                        btl_df.loc[btl_rows, "U_DEF_poly1"],
+                        btl_df.loc[btl_rows, "CTDPRS"],
+                        btl_df.loc[btl_rows, "CTDTMP1"],
+                        btl_df.loc[btl_rows, "CTDSAL"],
                         btl_df.loc[btl_rows, "OS"],
                     ),
                 )
@@ -152,10 +165,10 @@ def calibrate_rinko(
                 _Uchida_DO_eq(
                     rinko_coefs_ssscc,
                     (
-                        btl_df.loc[btl_rows, 'U_DEF_poly1'],
-                        btl_df.loc[btl_rows, 'CTDPRS'],
-                        btl_df.loc[btl_rows, 'CTDTMP1'],
-                        btl_df.loc[btl_rows, 'CTDSAL'],
+                        btl_df.loc[btl_rows, "U_DEF_poly1"],
+                        btl_df.loc[btl_rows, "CTDPRS"],
+                        btl_df.loc[btl_rows, "CTDTMP1"],
+                        btl_df.loc[btl_rows, "CTDSAL"],
                         btl_df.loc[btl_rows, "OS"],
                     ),
                 )
@@ -173,20 +186,20 @@ def calibrate_rinko(
             btl_df.loc[btl_rows, "CTDRINKO"] = _Uchida_DO_eq(
                 rinko_coefs_ssscc,
                 (
-                    btl_df.loc[btl_rows, 'U_DEF_poly1'],
-                    btl_df.loc[btl_rows, 'CTDPRS'],
-                    btl_df.loc[btl_rows, 'CTDTMP1'],
-                    btl_df.loc[btl_rows, 'CTDSAL'],
+                    btl_df.loc[btl_rows, "U_DEF_poly1"],
+                    btl_df.loc[btl_rows, "CTDPRS"],
+                    btl_df.loc[btl_rows, "CTDTMP1"],
+                    btl_df.loc[btl_rows, "CTDSAL"],
                     btl_df.loc[btl_rows, "OS"],
                 ),
             )
             time_df.loc[time_rows, "CTDRINKO"] = _Uchida_DO_eq(
                 rinko_coefs_ssscc,
                 (
-                    time_df.loc[time_rows, 'U_DEF_poly1'],
-                    time_df.loc[time_rows, 'CTDPRS'],
-                    time_df.loc[time_rows, 'CTDTMP1'],
-                    time_df.loc[time_rows, 'CTDSAL'],
+                    time_df.loc[time_rows, "U_DEF_poly1"],
+                    time_df.loc[time_rows, "CTDPRS"],
+                    time_df.loc[time_rows, "CTDTMP1"],
+                    time_df.loc[time_rows, "CTDSAL"],
                     time_df.loc[time_rows, "OS"],
                 ),
             )
@@ -203,20 +216,20 @@ def calibrate_rinko(
             btl_df.loc[btl_rows, "CTDRINKO"] = _Uchida_DO_eq(
                 donor_coeffs,
                 (
-                    btl_df.loc[btl_rows, 'U_DEF_poly1'],
-                    btl_df.loc[btl_rows, 'CTDPRS'],
-                    btl_df.loc[btl_rows, 'CTDTMP1'],
-                    btl_df.loc[btl_rows, 'CTDSAL'],
+                    btl_df.loc[btl_rows, "U_DEF_poly1"],
+                    btl_df.loc[btl_rows, "CTDPRS"],
+                    btl_df.loc[btl_rows, "CTDTMP1"],
+                    btl_df.loc[btl_rows, "CTDSAL"],
                     btl_df.loc[btl_rows, "OS"],
                 ),
             )
             time_df.loc[time_rows, "CTDRINKO"] = _Uchida_DO_eq(
                 donor_coeffs,
                 (
-                    time_df.loc[time_rows, 'U_DEF_poly1'],
-                    time_df.loc[time_rows, 'CTDPRS'],
-                    time_df.loc[time_rows, 'CTDTMP1'],
-                    time_df.loc[time_rows, 'CTDSAL'],
+                    time_df.loc[time_rows, "U_DEF_poly1"],
+                    time_df.loc[time_rows, "CTDPRS"],
+                    time_df.loc[time_rows, "CTDTMP1"],
+                    time_df.loc[time_rows, "CTDSAL"],
                     time_df.loc[time_rows, "OS"],
                 ),
             )
@@ -226,10 +239,13 @@ def calibrate_rinko(
     time_df["CTDRINKO_FLAG_W"] = 2
     btl_df["CTDRINKO_FLAG_W"] = 2
     full_flags = quality_by_percent_of_reference(btl_df["CTDRINKO"], btl_df["OXYGEN"])
-    btl_df["CTDRINKO_FLAG_W"] = btl_df["CTDRINKO_FLAG_W"].where((btl_df["CTDRINKO"] < flag_threshold) | (btl_df['OXYGEN_FLAG_W'] != 2), full_flags)
+    btl_df["CTDRINKO_FLAG_W"] = btl_df["CTDRINKO_FLAG_W"].where(
+        (btl_df["CTDRINKO"] < flag_threshold) | (btl_df["OXYGEN_FLAG_W"] != 2),
+        full_flags,
+    )
 
     # Plot all post fit data
-    f_out = Path(fig_dir, 'rinko_residual_all_postfit.pdf')
+    f_out = Path(fig_dir, "rinko_residual_all_postfit.pdf")
     _intermediate_residual_plot(
         btl_df["OXYGEN"] - btl_df["CTDRINKO"],
         btl_df["CTDPRS"],
@@ -238,7 +254,7 @@ def calibrate_rinko(
         f_out=f_out,
         xlim=(-10, 10),
     )
-    f_out = Path(fig_dir, 'rinko_residual_all_postfit_flag2.pdf')
+    f_out = Path(fig_dir, "rinko_residual_all_postfit_flag2.pdf")
     flag2 = btl_df["CTDRINKO_FLAG_W"] == 2
     _intermediate_residual_plot(
         btl_df.loc[flag2, "OXYGEN"] - btl_df.loc[flag2, "CTDRINKO"],
@@ -250,8 +266,8 @@ def calibrate_rinko(
     )
 
     # export fitting coefs
-    outfile = Path(report_dir, 'rinko_coefs.csv')
-    coefs_df.applymap(
+    outfile = Path(report_dir, "rinko_coefs.csv")
+    coefs_df.map(
         lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
     ).to_csv(outfile)
 
@@ -278,7 +294,9 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
     -------
     """
 
-    log.warning('Use of fit_oxy_rinko.calibrate_oxy() is deprecated. Use fit_oxy_rinko.calibrate_rinko() instead.')
+    log.warning(
+        "Use of fit_oxy_rinko.calibrate_oxy() is deprecated. Use fit_oxy_rinko.calibrate_rinko() instead."
+    )
 
     # initialize coef df
     coefs_df = pd.DataFrame(columns=["c0", "c1", "c2", "d0", "d1", "d2", "cp"])
@@ -302,7 +320,9 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
         ssscc_subsets = [Path(cfg.dirs["ssscc"] + "ssscc_r1.csv")]
         pd.Series(ssscc_list).to_csv(ssscc_subsets[0], header=None, index=False)
     for f in ssscc_subsets:
-        ssscc_sublist = pd.read_csv(f, header=None, dtype="str", comment='#').squeeze().to_list()
+        ssscc_sublist = (
+            pd.read_csv(f, header=None, dtype="str", comment="#").squeeze().to_list()
+        )
         f_stem = f.stem
         (rinko_coefs_group, _) = rinko_oxy_fit(
             good_data.loc[good_data["SSSCC"].isin(ssscc_sublist)].copy(),
@@ -411,7 +431,7 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
     )
 
     # export fitting coefs
-    coefs_df.applymap(
+    coefs_df.map(
         lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
     ).to_csv(cfg.dirs["logs"] + "rinko_coefs.csv")
 
@@ -420,7 +440,7 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
 
 def rinko_oxy_fit(
     btl_df,
-    fig_dir=cfg.fig_dirs['rinko'],
+    fig_dir=cfg.fig_dirs["rinko"],
     rinko_coef0=(
         1.89890,
         1.71137e-2,
@@ -441,12 +461,12 @@ def rinko_oxy_fit(
     (there's probably a better way – are there physical meanings?)
     """
     bad_df = pd.DataFrame()
-    weights = calculate_weights(btl_df["CTDPRS"].mask(btl_df['CTDPRS'] < 0, 0))
+    weights = calculate_weights(btl_df["CTDPRS"].mask(btl_df["CTDPRS"] < 0, 0))
     fit_data = (
-        btl_df['U_DEF_poly1'],
-        btl_df['CTDPRS'],
-        btl_df['CTDTMP1'],
-        btl_df['CTDSAL'],
+        btl_df["U_DEF_poly1"],
+        btl_df["CTDPRS"],
+        btl_df["CTDTMP1"],
+        btl_df["CTDSAL"],
         btl_df["OS"],
     )
     # bounds need to be specified for all, can't just do cp...
@@ -462,13 +482,13 @@ def rinko_oxy_fit(
     res = scipy.optimize.minimize(
         oxy_weighted_residual,
         x0=rinko_coef0,
-        args=(weights, fit_data, btl_df['OXYGEN']),
+        args=(weights, fit_data, btl_df["OXYGEN"]),
         bounds=coef_bounds,
     )
 
     cfw_coefs = res.x
     btl_df["RINKO_OXY"] = _Uchida_DO_eq(cfw_coefs, fit_data)
-    btl_df["residual"] = btl_df['OXYGEN'] - btl_df["RINKO_OXY"]
+    btl_df["residual"] = btl_df["OXYGEN"] - btl_df["RINKO_OXY"]
 
     cutoff = 2.8 * np.std(btl_df["residual"])
     thrown_values = btl_df[np.abs(btl_df["residual"]) > cutoff]
@@ -476,25 +496,24 @@ def rinko_oxy_fit(
     btl_df = btl_df[np.abs(btl_df["residual"]) <= cutoff].copy()
 
     while not thrown_values.empty:
-
         p0 = tuple(cfw_coefs)
-        weights = calculate_weights(btl_df["CTDPRS"].mask(btl_df['CTDPRS'] < 0, 0))
+        weights = calculate_weights(btl_df["CTDPRS"].mask(btl_df["CTDPRS"] < 0, 0))
         fit_data = (
-            btl_df['U_DEF_poly1'],
-            btl_df['CTDPRS'],
-            btl_df['CTDTMP1'],
-            btl_df['CTDSAL'],
+            btl_df["U_DEF_poly1"],
+            btl_df["CTDPRS"],
+            btl_df["CTDTMP1"],
+            btl_df["CTDSAL"],
             btl_df["OS"],
         )
         res = scipy.optimize.minimize(
             oxy_weighted_residual,
             x0=p0,
-            args=(weights, fit_data, btl_df['OXYGEN']),
+            args=(weights, fit_data, btl_df["OXYGEN"]),
             bounds=coef_bounds,
         )
         cfw_coefs = res.x
         btl_df["RINKO_OXY"] = _Uchida_DO_eq(cfw_coefs, fit_data)
-        btl_df["residual"] = btl_df['OXYGEN'] - btl_df["RINKO_OXY"]
+        btl_df["residual"] = btl_df["OXYGEN"] - btl_df["RINKO_OXY"]
         cutoff = 2.8 * np.std(btl_df["residual"])
         thrown_values = btl_df[np.abs(btl_df["residual"]) > cutoff]
         bad_df = pd.concat([bad_df, thrown_values])
@@ -502,7 +521,7 @@ def rinko_oxy_fit(
 
     # intermediate plots to diagnose data chunks goodness
     if f_suffix is not None:
-        f_out = Path(fig_dir, 'rinko_residual%s.pdf' % f_suffix)
+        f_out = Path(fig_dir, "rinko_residual%s.pdf" % f_suffix)
         _intermediate_residual_plot(
             btl_df["residual"],
             btl_df["CTDPRS"],
@@ -550,10 +569,11 @@ def rinko_temperature_cal_parameters(**kwargs):
 
 
 def rinko_oxygen_cal(o2_cal, pressure, temp, oxyvolts, os, ref_oxy, switch):
-    """"
-    Rinko oxygen fitting routine using the equation:
-        Calculates Rinko P of the equation P = G + H * P'
-        where P is DO physical value IN PERCENT [%]
+    """
+    Rinko oxygen fitting routine.
+
+    Calculates Rinko P of the equation P = G + H * P',
+    where P is DO physical value IN PERCENT [%].
 
     Fits 7 Coef:
     coef[0] = A
@@ -569,10 +589,11 @@ def rinko_oxygen_cal(o2_cal, pressure, temp, oxyvolts, os, ref_oxy, switch):
 
     # Weight Determination
     if switch == 1:
-
         weights = calculate_weights(pressure)
 
-        resid = ((weights * (ref_oxy - rinko_oxy)) ** 2) / (np.sum(weights) ** 2)  # Original way (np.sum(weights)**2)
+        resid = ((weights * (ref_oxy - rinko_oxy)) ** 2) / (
+            np.sum(weights) ** 2
+        )  # Original way (np.sum(weights)**2)
 
     elif switch == 2:
         # L2 Norm
@@ -587,13 +608,14 @@ def rinko_oxygen_cal(o2_cal, pressure, temp, oxyvolts, os, ref_oxy, switch):
         # Weighted ODF residuals
 
         weights = calculate_weights(pressure)
-        resid = np.sqrt(weights * ((ref_oxy - rinko_oxy) ** 2) / (np.sum(weights) ** 2))  # (np.std(ctd_oxy_mlL)**2))
+        resid = np.sqrt(
+            weights * ((ref_oxy - rinko_oxy) ** 2) / (np.sum(weights) ** 2)
+        )  # (np.std(ctd_oxy_mlL)**2))
 
     elif switch == 5:
-
         weights = calculate_weights(pressure)
 
-        resid = ((weights * (ref_oxy - rinko_oxy)) ** 2) / (np.sum(weights ** 2))
+        resid = ((weights * (ref_oxy - rinko_oxy)) ** 2) / (np.sum(weights**2))
 
     return resid
 
@@ -603,39 +625,76 @@ def rinko_weighted_residual(coefs, weights, inputs, refoxy):
     Generate weights from oxygen residuals and provided coefficients.
     """
     a, b, c, d, e, f, g, h = coefs
-    return np.sum((weights * (refoxy - rinko_curve_fit_eq(inputs, a, b, c, d, e, f, g, h)) ** 2)) / np.sum(weights ** 2)
+    return np.sum(
+        (weights * (refoxy - rinko_curve_fit_eq(inputs, a, b, c, d, e, f, g, h)) ** 2)
+    ) / np.sum(weights**2)
 
 
-def match_sigmas(btl_prs, btl_oxy, btl_sigma, ctd_sigma, ctd_os, ctd_prs, ctd_tmp, rinkovolts, btl_ssscc=None):
+def match_sigmas(
+    btl_prs,
+    btl_oxy,
+    btl_sigma,
+    ctd_sigma,
+    ctd_os,
+    ctd_prs,
+    ctd_tmp,
+    rinkovolts,
+    btl_ssscc=None,
+):
     """
     Density matching in a manner similar to that of the SBE43 method described in oxy_fitting.py.
     """
     # Construct Dataframe from bottle and ctd values for merging
-    if 'btl_ssscc' in locals():
-        btl_dict = {'CTDPRS_rinko_btl': btl_prs, 'REFOXY_rinko': btl_oxy, 'sigma_rinko_btl': btl_sigma,
-                    'SSSCC_rinko': btl_ssscc}
+    if "btl_ssscc" in locals():
+        btl_dict = {
+            "CTDPRS_rinko_btl": btl_prs,
+            "REFOXY_rinko": btl_oxy,
+            "sigma_rinko_btl": btl_sigma,
+            "SSSCC_rinko": btl_ssscc,
+        }
     else:
-        btl_dict = {'CTDPRS_rinko_btl': btl_prs, 'REFOXY_rinko': btl_oxy, 'sigma_rinko_btl': btl_sigma}
+        btl_dict = {
+            "CTDPRS_rinko_btl": btl_prs,
+            "REFOXY_rinko": btl_oxy,
+            "sigma_rinko_btl": btl_sigma,
+        }
     btl_data = pd.DataFrame(btl_dict)
-    time_dict = {'CTDPRS_rinko_ctd': ctd_prs, 'sigma_rinko_ctd': ctd_sigma, 'OS_rinko_ctd': ctd_os,
-                 'CTDTMP_rinko': ctd_tmp, 'CTDRINKOVOLTS': rinkovolts}
+    time_dict = {
+        "CTDPRS_rinko_ctd": ctd_prs,
+        "sigma_rinko_ctd": ctd_sigma,
+        "OS_rinko_ctd": ctd_os,
+        "CTDTMP_rinko": ctd_tmp,
+        "CTDRINKOVOLTS": rinkovolts,
+    }
     time_data = pd.DataFrame(time_dict)
 
     # Sort DataFrames by sigma0
-    time_data.sort_values('sigma_rinko_ctd', inplace=True)
-    btl_data.sort_values('sigma_rinko_btl', inplace=True)
-    btl_data.dropna(subset=['REFOXY_rinko'], inplace=True)
+    time_data.sort_values("sigma_rinko_ctd", inplace=True)
+    btl_data.sort_values("sigma_rinko_btl", inplace=True)
+    btl_data.dropna(subset=["REFOXY_rinko"], inplace=True)
 
     # Merge DF
-    merged_df = pd.merge_asof(btl_data, time_data, left_on='sigma_rinko_btl', right_on='sigma_rinko_ctd',
-                              direction='nearest', suffixes=['_btl', '_ctd'])
+    merged_df = pd.merge_asof(
+        btl_data,
+        time_data,
+        left_on="sigma_rinko_btl",
+        right_on="sigma_rinko_ctd",
+        direction="nearest",
+        suffixes=["_btl", "_ctd"],
+    )
 
     # Apply coef and calculate CTDRINKO
     rinko_coef0 = rinko_o2_cal_parameters()
-    merged_df['CTDRINKO'] = rinko_oxy_eq(merged_df['CTDPRS_rinko_ctd'], merged_df['CTDTMP_rinko'],
-                                         merged_df['CTDRINKOVOLTS'], merged_df['OS_rinko_ctd'], rinko_coef0)
+    merged_df["CTDRINKO"] = rinko_oxy_eq(
+        merged_df["CTDPRS_rinko_ctd"],
+        merged_df["CTDTMP_rinko"],
+        merged_df["CTDRINKOVOLTS"],
+        merged_df["OS_rinko_ctd"],
+        rinko_coef0,
+    )
 
     return merged_df
+
 
 #   20240612 AJM commenting out, as large portions are already commented out and is in non-functional state.
 # def rinko_oxygen_fit(merged_df, rinko_coef0=None, f_out=None):

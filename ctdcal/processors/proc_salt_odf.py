@@ -1,6 +1,7 @@
 """
 A module for handling Autosalinomter files, in the ODF format (Carl Mattson).
 """
+
 import csv
 import io
 import logging
@@ -12,7 +13,12 @@ import pandas as pd
 
 from ctdcal import get_ctdcal_config
 from ctdcal.common import validate_file, validate_dir
-from ctdcal.fitting.fit_common import get_node, NodeNotFoundError, df_node_to_BottleFlags, save_node
+from ctdcal.fitting.fit_common import (
+    get_node,
+    NodeNotFoundError,
+    df_node_to_BottleFlags,
+    save_node,
+)
 from ctdcal.processors.functions_salt import CR_to_cond
 
 cfg = get_ctdcal_config()
@@ -41,14 +47,16 @@ def _salt_loader(filename):
         )
 
     #   Check on the header
-    date = pd.to_datetime(saltArray[0][-1], format='%d/%m/%Y')
+    date = pd.to_datetime(saltArray[0][-1], format="%d/%m/%Y")
     k15 = float(saltArray[0][8])
-    if (date < pd.Timestamp('1985-01-01')) | (date > pd.Timestamp.today()):
+    if (date < pd.Timestamp("1985-01-01")) | (date > pd.Timestamp.today()):
         #   Check on the run date - should this be ± a few weeks to confirm that the analyst's computer is set up right?
         log.warning(f"Salt file for {ssscc} has an erroneous timestamp in the header.")
     if (int(saltArray[0][-2]) < 0) | int(saltArray[0][-2]) > 1000:
         #   Standardization dial ranges from 0 - 1000
-        log.warning(f"Salt file for {ssscc} has an erroneous standardization dial in the header.")
+        log.warning(
+            f"Salt file for {ssscc} has an erroneous standardization dial in the header."
+        )
 
     del saltArray[0]  # remove file header
     saltDF = pd.DataFrame.from_records(saltArray)
@@ -72,7 +80,9 @@ def _salt_loader(filename):
     for ii in range(0, len(saltDF.columns) - len(cols)):
         cols["Reading{}".format(ii + 1)] = float
     if "Reading6" in cols:
-        log.warning("More than 5 readings found in salts file - check columns of source.")
+        log.warning(
+            "More than 5 readings found in salts file - check columns of source."
+        )
     saltDF.columns = list(cols.keys())  # name columns
 
     # check for commented out lines
@@ -80,16 +90,25 @@ def _salt_loader(filename):
     if commented.any():
         log.debug(f"Found comment character (#, x) in {ssscc} salt file, ignoring line")
         saltDF = saltDF[~commented]
-    if saltDF["autosalSAMPNO"].value_counts().get('worm', 0) != 2:
+    if saltDF["autosalSAMPNO"].value_counts().get("worm", 0) != 2:
         #   Confirm 2-point standardization
-        log.warning(f"Suspect number of standards found in salts file {ssscc}. Confirm standardizations.")
+        log.warning(
+            f"Suspect number of standards found in salts file {ssscc}. Confirm standardizations."
+        )
     checkvals = saltDF[saltDF.autosalSAMPNO == "worm"].CRavg.astype(float)
     if ((checkvals >= 1.0001 * 2 * k15) & (checkvals <= 0.9999 * 2 * k15)).any():
         #   Check the worm values rel. to batch K15 - within 1/100 %
-        log.warning(f"Standards in raw salt file {ssscc} are >0.01 % off from expected K15 value.")
-    if any((saltDF['BathTEMP'].astype(float) < 17.5) | (saltDF['BathTEMP'].astype(float) > 33.5)):
+        log.warning(
+            f"Standards in raw salt file {ssscc} are >0.01 % off from expected K15 value."
+        )
+    if any(
+        (saltDF["BathTEMP"].astype(float) < 17.5)
+        | (saltDF["BathTEMP"].astype(float) > 33.5)
+    ):
         #   Check bath temperature
-        log.warning(f"Raw salt file for {ssscc} contains bath temperatures outside of operational ranges.")
+        log.warning(
+            f"Raw salt file for {ssscc} contains bath temperatures outside of operational ranges."
+        )
 
     # check end time for * and code questionable
     # (unconfirmed but * appears to indicate a lot of things from LabView code:
@@ -103,7 +122,12 @@ def _salt_loader(filename):
         # construct flagged dataframe
         questionable = pd.DataFrame()
         questionable["bottle_num"] = saltDF.loc[flagged, "SAMPNO"].astype(int)
-        questionable["cast_id"] = [str(s).zfill(3)[-3:] + str(c).zfill(2) for s, c in zip(saltDF.loc[flagged, "STNNBR"], saltDF.loc[flagged, "CASTNO"])]
+        questionable["cast_id"] = [
+            str(s).zfill(3)[-3:] + str(c).zfill(2)
+            for s, c in zip(
+                saltDF.loc[flagged, "STNNBR"], saltDF.loc[flagged, "CASTNO"]
+            )
+        ]
         questionable["value"] = 3
         questionable["notes"] = "Auto-flagged by processing function (had * in row)"
 
@@ -133,14 +157,20 @@ def remove_autosal_drift(saltDF, refDF):
 
         if any(abs(diff["CRavg"] > 0.0001)):
             #   Warn analyst that the standard drifted by a lot (precise to within 5 decimal places)
-            log.warning(f"Salt run at station {saltDF['STNNBR'].iloc[0]} had a CR drift in excess of 0.0001.")
+            log.warning(
+                f"Salt run at station {saltDF['STNNBR'].iloc[0]} had a CR drift in excess of 0.0001."
+            )
         if any(diff["IndexTime"] > 43200):
             #   Warn analyst that over 12 hours passed between standardizations
-            log.warning(f"Salt run at station {saltDF['STNNBR'].iloc[0]} had >12 hours between standardizations.")
+            log.warning(
+                f"Salt run at station {saltDF['STNNBR'].iloc[0]} had >12 hours between standardizations."
+            )
         if any(saltDF["IndexTime"].diff().sum() > (diff["IndexTime"])):
             #   Warn analyst that standardization and sample timestamps may not be aligned
             #   Standards should always bookend the samples
-            log.warning(f"Salt run at station {saltDF['STNNBR'].iloc[0]} has misaligned standards and samples.")
+            log.warning(
+                f"Salt run at station {saltDF['STNNBR'].iloc[0]} has misaligned standards and samples."
+            )
 
         time_coef = (diff["CRavg"] / diff["IndexTime"]).iloc[0]
 
@@ -152,16 +182,16 @@ def remove_autosal_drift(saltDF, refDF):
     return saltDF.drop(labels="IndexTime", axis="columns")
 
 
-def _salt_exporter(
-    saltDF, outdir, btldir, stn_col="STNNBR", cast_col="CASTNO"
-):
+def _salt_exporter(saltDF, outdir, btldir, stn_col="STNNBR", cast_col="CASTNO"):
     """
     Export salt DataFrame to .csv file. Extra logic is included in the event that
     multiple stations and/or casts are included in a single raw salt file.
     """
     stations = saltDF[stn_col].unique()
     if len(stations) > 1:
-        log.info("Multiple stations found in salt source file. Writing out .CSVs seperately.")
+        log.info(
+            "Multiple stations found in salt source file. Writing out .CSVs seperately."
+        )
 
     for station in stations:
         stn_salts = saltDF[saltDF[stn_col] == station]
@@ -173,7 +203,7 @@ def _salt_exporter(
             # AS 20250404 adding code to replace station/cast with cast_id in export csv,
             # for consistency and to ease merging with bottle data
             cast_id = str(int(station)).zfill(3) + str(int(cast)).zfill(2)
-            stn_cast_salts['cast_id'] = cast_id
+            stn_cast_salts["cast_id"] = cast_id
             stn_cast_salts.drop(columns=[stn_col, cast_col], inplace=True)
 
             # 20250404 AS adding code here to calculate BTLCOND since it logically
@@ -192,12 +222,12 @@ def _salt_exporter(
             # )
 
             # Rename some cols to ease merges that will happen during calibration
-            stn_cast_salts.rename(columns={'SAMPNO': 'btl_fire_num'}, inplace=True)
+            stn_cast_salts.rename(columns={"SAMPNO": "btl_fire_num"}, inplace=True)
 
             # export file
-            cols = ['cast_id', 'btl_fire_num', 'SALNTY', 'CRavg', 'BathTEMP']
+            cols = ["cast_id", "btl_fire_num", "SALNTY", "CRavg", "BathTEMP"]
             # cols = ['cast_id', 'btl_fire_num', 'BTLCOND', 'SALNTY']
-            outfile = Path(outdir, '%s_salts.csv' % cast_id)
+            outfile = Path(outdir, "%s_salts.csv" % cast_id)
             if outfile.exists():
                 log.info(str(outfile) + " already exists...skipping")
                 continue
@@ -223,7 +253,7 @@ def proc_salt(casts, raw_dir, proc_dir, btl_dir, flag_file):
 
     for cast_id in casts:
         salt_file = Path(raw_dir, cast_id)
-        proc_file = Path(proc_dir, '%s_salts.csv' % cast_id)
+        proc_file = Path(proc_dir, "%s_salts.csv" % cast_id)
         if proc_file.exists():
             log.info(f"{proc_file} already exists in {proc_dir}... skipping")
             continue
@@ -232,7 +262,7 @@ def proc_salt(casts, raw_dir, proc_dir, btl_dir, flag_file):
                 salt_df, ref_df, questionable = _salt_loader(salt_file)
                 salt_df = remove_autosal_drift(salt_df, ref_df)
                 salt_df["SALNTY"] = gsw.SP_salinometer(
-                        (salt_df["CRavg"] / 2.0), salt_df["BathTEMP"]
+                    (salt_df["CRavg"] / 2.0), salt_df["BathTEMP"]
                 )
 
                 # export csv
@@ -251,22 +281,23 @@ def proc_salt(casts, raw_dir, proc_dir, btl_dir, flag_file):
     if flags_df is not None:
         flag_file = validate_file(flag_file, create=True)
         try:
-            salt = pd.DataFrame.from_dict(get_node(flag_file, 'salt'))
+            salt = pd.DataFrame.from_dict(get_node(flag_file, "salt"))
         except JSONDecodeError:
-            log.warning("Manual flag file %s appears to have no valid contents." % flag_file)
+            log.warning(
+                "Manual flag file %s appears to have no valid contents." % flag_file
+            )
             salt = None
         except NodeNotFoundError:
             log.info("Manual flag file %s contains no salt flags." % flag_file)
             salt = None
         flags_df = pd.concat([flags_df, salt], ignore_index=True)
         new_flags = df_node_to_BottleFlags(flags_df)
-        save_node(flag_file, new_flags, 'salt', create_new=True)
+        save_node(flag_file, new_flags, "salt", create_new=True)
 
 
-
-
-
-def process_salts(ssscc_list, user_cfg=None, salt_dir=cfg.dirs["salt"], btl_dir=cfg.dirs["bottle"]):
+def process_salts(
+    ssscc_list, user_cfg=None, salt_dir=cfg.dirs["salt"], btl_dir=cfg.dirs["bottle"]
+):
     """
     Master salt processing function. Load in salt files for given station/cast list,
     calculate salinity, and export to .csv files.
@@ -309,14 +340,14 @@ def process_salts(ssscc_list, user_cfg=None, salt_dir=cfg.dirs["salt"], btl_dir=
     # save flags
     if flags_df is not None:
         if user_cfg is not None:
-            flag_path = Path(user_cfg.datadir, 'flag', user_cfg.bottleflags_man)
-        else:   # No user_cfg, use get_ctdcal_config TODO: Remember to remove all the old cfg calls
-            flag_path = Path(cfg.dirs('flags'), "bottleflags_man.csv")
+            flag_path = Path(user_cfg.datadir, "flag", user_cfg.bottleflags_man)
+        else:  # No user_cfg, use get_ctdcal_config TODO: Remember to remove all the old cfg calls
+            flag_path = Path(cfg.dirs("flags"), "bottleflags_man.csv")
         flag_file = validate_file(flag_path, create=True)
         try:
-            salt = pd.DataFrame.from_dict(get_node(flag_file, 'salt'))
+            salt = pd.DataFrame.from_dict(get_node(flag_file, "salt"))
         except NodeNotFoundError:
             salt = None
         flags_df = pd.concat([flags_df, salt], ignore_index=True)
         new_flags = df_node_to_BottleFlags(flags_df)
-        save_node(flag_file, new_flags, 'salt', create_new=True)
+        save_node(flag_file, new_flags, "salt", create_new=True)

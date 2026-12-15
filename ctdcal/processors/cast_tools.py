@@ -2,6 +2,7 @@
 Tools for transforming processed cast data into derivative forms (filtered,
 trimmed, binned, delooped).
 """
+
 import logging
 from pathlib import Path
 
@@ -39,6 +40,7 @@ class Cast(object):
     ondeck_trimmed : DataFrame
         Full cast data trimmed of on-deck intervals.
     """
+
     def __init__(self, cast_id, datadir):
         self.cast_id = cast_id
         self.datadir = datadir
@@ -54,15 +56,13 @@ class Cast(object):
         """
         Read the processed data into a dataframe.
         """
-        f = Path(self.datadir, '%s.pkl' % self.cast_id)
+        f = Path(self.datadir, "%s.pkl" % self.cast_id)
         data = pd.read_pickle(f)
 
         # Moving the following steps here to avoid having to reopen and modify the
         # pickle files again, one-by-one later
         data["cast_id"] = self.cast_id
-        data["dv_dt"] = calculate_dV_dt(
-                data["CTDOXYVOLTS"], data["scan_datetime"]
-        )
+        data["dv_dt"] = calculate_dV_dt(data["CTDOXYVOLTS"], data["scan_datetime"])
         self.proc = data
 
     def parse_downcast(self, data):
@@ -77,7 +77,7 @@ class Cast(object):
         """
         if self.p_col is None:
             raise AttributeError("Pressure column 'p_col' attribute is not set")
-        downcast = data.loc[:self.proc[self.p_col].idxmax()].copy()
+        downcast = data.loc[: self.proc[self.p_col].idxmax()].copy()
         self.downcast = downcast
 
     def filter(self, data, win_size, win_type="triangle", cols=None):
@@ -106,7 +106,10 @@ class Cast(object):
         elif win_type == "triangle":
             win = sig.windows.triang(win_size)
         else:
-            raise AttributeError('Error filtering cast %s! No filter of type %s found.' % (self.cast_id, win_type))
+            raise AttributeError(
+                "Error filtering cast %s! No filter of type %s found."
+                % (self.cast_id, win_type)
+            )
         for col in cols:
             if col in data.columns:
                 data[col] = sig.convolve(data[col], win, mode="same") / np.sum(win)
@@ -133,10 +136,14 @@ class Cast(object):
 
         # Adapted from: https://stackoverflow.com/questions/48023982/pandas-finding-local-max-and-min
         # Find local peaks
-        local_min_vals = data.loc[data[self.p_col] == data[self.p_col].rolling(win_size, center=True).min(),
-                                  [self.p_col]]
+        local_min_vals = data.loc[
+            data[self.p_col] == data[self.p_col].rolling(win_size, center=True).min(),
+            [self.p_col],
+        ]
         if len(local_min_vals) < 1:
-            raise ValueError("Error detecting the soak. Cast %s may be a partial or badly defective cast.")
+            raise ValueError(
+                "Error detecting the soak. Cast %s may be a partial or badly defective cast."
+            )
 
         # apply max_soak threshold to filter false positives...
         i = local_min_vals.index[-1]
@@ -144,7 +151,10 @@ class Cast(object):
             try:
                 local_min_vals.drop(i, inplace=True)
             except KeyError:
-                log.warning('Whoa, trouble finding the soak on cast %s! Nothing was trimmed!' % self.cast_id)
+                log.warning(
+                    "Whoa, trouble finding the soak on cast %s! Nothing was trimmed!"
+                    % self.cast_id
+                )
                 return
             i = local_min_vals.index[-1]
 
@@ -179,21 +189,31 @@ class Cast(object):
         if self.trimmed is None:
             raise AttributeError("'trimmed' attribute is not set.")
         data = pd.DataFrame()
-        data['cast_id'] = [self.cast_id]
+        data["cast_id"] = [self.cast_id]
         best_full_cast = self.filtered if self.filtered is not None else self.proc
         # TODO: the below uses all very odf/go-ship/seabird-specific column labels
         #   which should ultimately be replaced with standardized names.
-        data['start_time'] = [self.trimmed['scan_datetime'].iloc[0].astype(float)]
+        data["start_time"] = [self.trimmed["scan_datetime"].iloc[0].astype(float)]
         p_max_ind = best_full_cast[self.p_col].argmax()
-        data['bottom_time'] = [best_full_cast["scan_datetime"][p_max_ind].astype(float)]
-        data['end_time'] = [best_full_cast["scan_datetime"].iloc[-1].astype(float)]
-        data['start_pressure'] = [np.around(self.trimmed[self.p_col].iloc[0].astype(float), 4)]
-        data['max_pressure'] = [np.around(self.trimmed[self.p_col].max().astype(float), 4)]
-        if 'ALT' in self.proc.columns:
-            data['altimeter_bottom'] = [np.around(best_full_cast["ALT"][p_max_ind].astype(float), 4)]
-        if all(col in self.proc.columns for col in ['GPSLAT', 'GPSLON']):
-            data['latitude'] = [np.around(best_full_cast["GPSLAT"][p_max_ind].astype(float), 4)]
-            data['longitude'] = [np.around(best_full_cast["GPSLON"][p_max_ind].astype(float), 4)]
+        data["bottom_time"] = [best_full_cast["scan_datetime"][p_max_ind].astype(float)]
+        data["end_time"] = [best_full_cast["scan_datetime"].iloc[-1].astype(float)]
+        data["start_pressure"] = [
+            np.around(self.trimmed[self.p_col].iloc[0].astype(float), 4)
+        ]
+        data["max_pressure"] = [
+            np.around(self.trimmed[self.p_col].max().astype(float), 4)
+        ]
+        if "ALT" in self.proc.columns:
+            data["altimeter_bottom"] = [
+                np.around(best_full_cast["ALT"][p_max_ind].astype(float), 4)
+            ]
+        if all(col in self.proc.columns for col in ["GPSLAT", "GPSLON"]):
+            data["latitude"] = [
+                np.around(best_full_cast["GPSLAT"][p_max_ind].astype(float), 4)
+            ]
+            data["longitude"] = [
+                np.around(best_full_cast["GPSLON"][p_max_ind].astype(float), 4)
+            ]
         return data
 
     def get_pressure_offsets(self, data, threshold, sample_freq):
@@ -224,39 +244,41 @@ class Cast(object):
         #     on WOCE colnames
 
         # Half minute
-        time_delay = sample_freq * 30  # time to let CTD pressure reading settle/sit on deck
+        time_delay = (
+            sample_freq * 30
+        )  # time to let CTD pressure reading settle/sit on deck
         # split dataframe into upcast/downcast
         downcast = data.iloc[: (data[self.p_col].argmax() + 1)]
-        upcast = data.iloc[(data[self.p_col].argmax() + 1):]
+        upcast = data.iloc[(data[self.p_col].argmax() + 1) :]
         # Search each half of df for minimum conductivity
         # threshold to identify when rosette is out of water
         start_df = downcast.loc[
-            (downcast['CTDCOND1'] < threshold)
-            & (downcast['CTDCOND2'] < threshold),
+            (downcast["CTDCOND1"] < threshold) & (downcast["CTDCOND2"] < threshold),
             self.p_col,
         ]
         end_df = upcast.loc[
-            (upcast['CTDCOND1'] < threshold)
-            & (upcast['CTDCOND2'] < threshold),
+            (upcast["CTDCOND1"] < threshold) & (upcast["CTDCOND2"] < threshold),
             self.p_col,
         ]
         # Evaluate starting and ending pressures
         start_samples = len(start_df)
         if start_samples > time_delay:
-            start_p = np.average(start_df.iloc[(sample_freq * 2): (start_samples - time_delay)])
+            start_p = np.average(
+                start_df.iloc[(sample_freq * 2) : (start_samples - time_delay)]
+            )
         else:
             start_seconds = start_samples / sample_freq
             log.warning(
-                    f"{self.cast_id}: Only {start_seconds:0.1f} seconds of start pressure averaged."
+                f"{self.cast_id}: Only {start_seconds:0.1f} seconds of start pressure averaged."
             )
-            start_p = np.average(start_df.iloc[(sample_freq * 2):start_samples])
+            start_p = np.average(start_df.iloc[(sample_freq * 2) : start_samples])
         end_samples = len(end_df)
         if end_samples > time_delay:
             end_p = np.average(end_df.iloc[time_delay:])
         else:
             end_seconds = end_samples / sample_freq
             log.warning(
-                    f"{self.cast_id}: Only {end_seconds:0.1f} seconds of end pressure averaged."
+                f"{self.cast_id}: Only {end_seconds:0.1f} seconds of end pressure averaged."
             )
             end_p = np.average(end_df)  # just average whatever there is
         # Warn if failures
@@ -266,9 +288,9 @@ class Cast(object):
             log.warning("Failed to find ending deck pressure.")
 
         df = pd.DataFrame()
-        df['cast_id'] = [self.cast_id]
-        df['pressure_start'] = [start_p]
-        df['pressure_end'] = [end_p]
+        df["cast_id"] = [self.cast_id]
+        df["pressure_start"] = [start_p]
+        df["pressure_end"] = [end_p]
         return df
 
     def trim_ondeck(self, data, threshold):
@@ -286,23 +308,25 @@ class Cast(object):
         # split dataframe into upcast/downcast
         # split dataframe into upcast/downcast
         downcast = data.iloc[: (data[self.p_col].argmax() + 1)]
-        upcast = data.iloc[(data[self.p_col].argmax() + 1):]
+        upcast = data.iloc[(data[self.p_col].argmax() + 1) :]
         # Search each half of df for minimum conductivity
         # threshold to identify when rosette is out of water
         start_df = downcast.loc[
-            (downcast['CTDCOND1'] < threshold)
-            & (downcast['CTDCOND2'] < threshold),
+            (downcast["CTDCOND1"] < threshold) & (downcast["CTDCOND2"] < threshold),
             self.p_col,
         ]
         end_df = upcast.loc[
-            (upcast['CTDCOND1'] < threshold)
-            & (upcast['CTDCOND2'] < threshold),
+            (upcast["CTDCOND1"] < threshold) & (upcast["CTDCOND2"] < threshold),
             self.p_col,
         ]
-        self.ondeck_trimmed = data.iloc[start_df.index.max(): end_df.index.min()].copy()
+        self.ondeck_trimmed = data.iloc[
+            start_df.index.max() : end_df.index.min()
+        ].copy()
 
 
-def make_time_files(casts, time_dir, cnv_dir, log_dir, filter_params, soak_params, sample_freq):
+def make_time_files(
+    casts, time_dir, cnv_dir, log_dir, filter_params, soak_params, sample_freq
+):
     """
     Make continuous time-series files from processed cast data.
 
@@ -327,36 +351,40 @@ def make_time_files(casts, time_dir, cnv_dir, log_dir, filter_params, soak_param
     time_dir = validate_dir(Path(time_dir), create=True)
     log_dir = validate_dir(Path(log_dir), create=True)
     # groundwork for writing any new details or offsets
-    details_file = Path(log_dir, 'cast_details.csv')
-    offsets_file = Path(log_dir, 'ondeck_pressure.csv')
+    details_file = Path(log_dir, "cast_details.csv")
+    offsets_file = Path(log_dir, "ondeck_pressure.csv")
     new_casts = False
     if details_file.exists():
-        cast_details_all = pd.read_csv(details_file, dtype='str')
+        cast_details_all = pd.read_csv(details_file, dtype="str")
     else:
         cast_details_all = pd.DataFrame()
     if offsets_file.exists():
-        p_offsets_all = pd.read_csv(offsets_file, dtype='str')
+        p_offsets_all = pd.read_csv(offsets_file, dtype="str")
     else:
         p_offsets_all = pd.DataFrame()
 
     # process new casts one by one
     for cast_id in casts:
-        time_file = Path(time_dir, '%s_time.pkl' % cast_id)
+        time_file = Path(time_dir, "%s_time.pkl" % cast_id)
         if not time_file.exists():
             new_casts = True
             cast = Cast(cast_id, cnv_dir)
-            cast.p_col = 'CTDPRS'
+            cast.p_col = "CTDPRS"
             # Apply smoothing filter
-            cast.filter(cast.proc,
-                        win_size=(filter_params.filter_win * sample_freq),
-                        win_type=filter_params.filter_type,
-                        cols=filter_params.filter_cols)
+            cast.filter(
+                cast.proc,
+                win_size=(filter_params.filter_win * sample_freq),
+                win_type=filter_params.filter_type,
+                cols=filter_params.filter_cols,
+            )
             # Parse the downcast from the full cast
             cast.parse_downcast(cast.filtered)
             # Trim the soak period from the downcast
-            cast.trim_soak(cast.downcast,
-                           (soak_params.soak_win * sample_freq),
-                           soak_params.soak_threshold)
+            cast.trim_soak(
+                cast.downcast,
+                (soak_params.soak_win * sample_freq),
+                soak_params.soak_threshold,
+            )
 
             # save pkl file
             cast.trimmed.to_pickle(time_file)
@@ -372,15 +400,23 @@ def make_time_files(casts, time_dir, cnv_dir, log_dir, filter_params, soak_param
             # converted_df.interpolate(limit=24, limit_area="inside", inplace=True)
 
             # Merge in new details and offsets values
-            cast_details_all = (pd.concat([cast_details_all, cast.get_details()])
-                                .drop_duplicates(['cast_id'], keep='last')
-                                .sort_values(by=['cast_id']))
-            p_offsets_all = (pd.concat([p_offsets_all,
-                                        cast.get_pressure_offsets(cast.proc,
-                                                                  soak_params.cond_threshold,
-                                                                  sample_freq)])
-                             .drop_duplicates(['cast_id'], keep='last')
-                             .sort_values(by=['cast_id']))
+            cast_details_all = (
+                pd.concat([cast_details_all, cast.get_details()])
+                .drop_duplicates(["cast_id"], keep="last")
+                .sort_values(by=["cast_id"])
+            )
+            p_offsets_all = (
+                pd.concat(
+                    [
+                        p_offsets_all,
+                        cast.get_pressure_offsets(
+                            cast.proc, soak_params.cond_threshold, sample_freq
+                        ),
+                    ]
+                )
+                .drop_duplicates(["cast_id"], keep="last")
+                .sort_values(by=["cast_id"])
+            )
 
     # Wrap up...
     if new_casts is True:

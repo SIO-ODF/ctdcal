@@ -21,7 +21,12 @@ from bokeh.models import (
 from bokeh.plotting import figure
 
 from ctdcal import get_ctdcal_config
-from ctdcal.common import load_user_config, validate_file, load_exchange_ctd, load_exchange_btl
+from ctdcal.common import (
+    load_user_config,
+    validate_file,
+    load_exchange_ctd,
+    load_exchange_btl,
+)
 from ctdcal.fitting.fit_common import df_node_to_BottleFlags, get_node, save_node
 
 cfg = get_ctdcal_config()
@@ -199,16 +204,17 @@ fig.line(
     source=src_plot_trace,
     legend_label="CTD Trace",
 )
-btl_sal = fig.asterisk(
+btl_sal = fig.scatter(
     "x",
     "y",
+    marker="asterisk",
     size=12,
     line_width=1.5,
     color="#0033CC",
     source=src_plot_btl,
     legend_label="Bottle sample",
 )
-ctd_sal = fig.circle(
+ctd_sal = fig.scatter(
     "x",
     "y",
     size=7,
@@ -216,9 +222,10 @@ ctd_sal = fig.circle(
     source=src_plot_downcast,
     legend_label="Downcast CTD sample",
 )
-upcast_sal = fig.triangle(
+upcast_sal = fig.scatter(
     "x",
     "y",
+    marker="triangle",
     size=7,
     color="#00BB00",
     source=src_plot_upcast,
@@ -237,7 +244,9 @@ upcast_sal.nonselection_glyph.fill_alpha = 1  # makes CTDSAL *not* change on sel
 threshes = {
     "CTDSAL": np.array([0.002, 0.005, 0.010, 0.020]),
     "CTDTMP": np.array([0.002, 0.005, 0.010, 0.020]),
-    "CTDOXY": np.array([0.625, 1.250, 2.500, 5.000]),   #   Not advised to follow this - biology happens
+    "CTDOXY": np.array(
+        [0.625, 1.250, 2.500, 5.000]
+    ),  #   Not advised to follow this - biology happens
 }
 
 #   Residuals plot
@@ -255,9 +264,10 @@ thresh = threshes[parameter.value]
 p_range = np.array([6000, 2000, 1000, 500])
 thresh = np.append(thresh, thresh[-1])
 p_range = np.append(p_range, 0)
-btl_sal2 = fig2.asterisk(
+btl_sal2 = fig2.scatter(
     "x",
     "y",
+    marker="asterisk",
     size=12,
     line_width=1.5,
     color="#0033CC",
@@ -569,9 +579,7 @@ data_table_changed = DataTable(
     sortable=False,
 )
 data_table_title = Div(text="""<b>All Station Data:</b>""", width=200, height=15)
-data_table_changed_title = Div(
-    text="""<b>Flagged Data:</b>""", width=200, height=15
-)
+data_table_changed_title = Div(text="""<b>Flagged Data:</b>""", width=200, height=15)
 
 controls = column(
     parameter,

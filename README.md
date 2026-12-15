@@ -1,12 +1,11 @@
 [![PyPI Latest Release](https://img.shields.io/pypi/v/ctdcal.svg)](https://pypi.org/project/ctdcal/)
-[![PyPI Python Versions](https://img.shields.io/pypi/pyversions/ctdcal.svg)](https://pypi.org/project/ctdcal/)
+[![Python Version](https://img.shields.io/python/required-version-toml?tomlFilePath=https%3A%2F%2Fraw.githubusercontent.com%2FSIO-ODF%2Fctdcal%2Fmain%2Fpyproject.toml)](https://github.com/SIO-ODF/ctdcal/blob/main/pyproject.toml)
 [![Package Status](https://img.shields.io/pypi/status/ctdcal.svg)](https://pypi.org/project/ctdcal/)
-[![License](https://img.shields.io/pypi/l/ctdcal.svg)](https://github.com/cchdo/ctdcal/blob/master/LICENSE.md)
-[![Code style: black](https://img.shields.io/badge/code%20style-black-000000.svg)](https://github.com/ambv/black)
-[![Imports: isort](https://img.shields.io/badge/%20imports-isort-%231674b1?style=flat&labelColor=ef8336)](https://pycqa.github.io/isort/)
+[![License](https://img.shields.io/pypi/l/ctdcal.svg)](https://github.com/SIO-ODF/ctdcal/blob/main/LICENSE.md)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
 
-
-![GH Testing](https://github.com/cchdo/ctdcal/actions/workflows/run-tests.yml/badge.svg)
+[![Tests](https://github.com/SIO-ODF/ctdcal/actions/workflows/run-tests.yml/badge.svg)](https://github.com/SIO-ODF/ctdcal/actions/workflows/run-tests.yml)
+[![codecov](https://codecov.io/gh/SIO-ODF/ctdcal/branch/main/graph/badge.svg)](https://codecov.io/gh/SIO-ODF/ctdcal)
 [![Documentation Status](https://readthedocs.org/projects/ctdcal/badge/?version=latest)](https://ctdcal.readthedocs.io/en/latest/?badge=latest)
 
 # ctdcal project

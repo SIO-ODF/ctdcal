@@ -1,6 +1,7 @@
 """
 visualize cast data for single or groups of casts
 """
+
 import gsw
 import numpy as np
 from matplotlib import pyplot as plt
@@ -9,7 +10,9 @@ from matplotlib import ticker
 from ctdcal.plotting.plot_fit import _save_fig
 
 
-def param_vs_param(param1, label1, param2, label2, f_out=None, stn=None, tsT=None, tsS=None):
+def param_vs_param(
+    param1, label1, param2, label2, f_out=None, stn=None, tsT=None, tsS=None
+):
     """
     Scatter plots two CTD parameters against each other with support for TS plotting.
 
@@ -43,11 +46,13 @@ def param_vs_param(param1, label1, param2, label2, f_out=None, stn=None, tsT=Non
     if stn is not None:
         stn = np.array(stn)  # Ensure stn is a NumPy array
         sc = ax.scatter(param1, param2, c=stn.astype(int), marker="+")
-        sc.set_clim(vmin=stn.astype(int).min(), vmax=stn.astype(int).max())  # Color mapping based on station number
+        sc.set_clim(
+            vmin=stn.astype(int).min(), vmax=stn.astype(int).max()
+        )  # Color mapping based on station number
         cbar = plt.colorbar(sc, format=ticker.FormatStrFormatter("%.0f"))
         cbar.set_label("Station/Cast Label")
     else:
-        sc = ax.scatter(param1, param2, color='black', marker="+")
+        sc = ax.scatter(param1, param2, color="black", marker="+")
 
     ax.set_xlabel(label1)
     ax.set_ylabel(label2)
@@ -74,4 +79,6 @@ def param_vs_param(param1, label1, param2, label2, f_out=None, stn=None, tsT=Non
         cs = plt.contour(si, ti, dens, linestyles="dashed", colors="k")
         plt.clabel(cs, fontsize=12, inline=1, fmt="%0.1f")
 
-    return _save_fig(ax, f_out)  # Save the figure if f_out is given else return the scatter axis
+    return _save_fig(
+        ax, f_out
+    )  # Save the figure if f_out is given else return the scatter axis

@@ -9,16 +9,17 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@master
-      - name: Set up Python 3.11
-        uses: actions/setup-python@v1
+      - uses: actions/checkout@v7
         with:
-          python-version: 3.11
+          fetch-depth: 0  # full history
+      - name: Set up Python 3.13
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
 
       - name: Install dependencies
         run: |
-          python -m pip install --upgrade pip build
-          pip install twine
+          python -m pip install --upgrade pip build twine
 
       - name: Build dists
         run: |
@@ -26,7 +27,9 @@ jobs:
 
       - name: Test build and wheel
         run: |
-          cd dist && pip install $(ls *.whl) && twine check *
+          twine check dist/*
+          pip install dist/*.whl
+          ctdcal --help
 
       - name: Publish distribution to PyPI
         uses: pypa/gh-action-pypi-publish@release/v1

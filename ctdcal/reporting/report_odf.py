@@ -1,6 +1,7 @@
 """
 Formats data and generates visuals for ODF-style cruise reports.
 """
+
 import logging
 from pathlib import Path
 
@@ -66,11 +67,10 @@ def make_odf_report_table(df, outdir):
         df["CTDCOND2"], df["BTLCOND"], df["CTDPRS"]
     )
 
-    outfile = Path(outdir, 'report_data.csv')
+    outfile = Path(outdir, "report_data.csv")
     df[cruise_report_cols].to_csv(outfile, index=False)
 
     return
-
 
 
 def export_report_data(df):
@@ -83,7 +83,9 @@ def export_report_data(df):
         Fit bottle data
 
     """
-    log.warning("Use of export_report_data is deprecated. Use make_odf_report_table instead.")
+    log.warning(
+        "Use of export_report_data is deprecated. Use make_odf_report_table instead."
+    )
     df["STNNBR"] = [int(x[0:3]) for x in df["SSSCC"]]
     df["CTDPRS"] = df["CTDPRS"].round(1)
     cruise_report_cols = [
@@ -130,7 +132,9 @@ def export_report_data(df):
     return
 
 
-def make_depth_log(time_df, cast_id_col='SSSCC', report_dir=cfg.dirs["logs"], threshold=80):
+def make_depth_log(
+    time_df, cast_id_col="SSSCC", report_dir=cfg.dirs["logs"], threshold=80
+):
     """
     Create depth log file from maximum depth of each station/cast in time DataFrame.
     If rosette does not get within the threshold distance of the bottom, returns NaN.
@@ -167,7 +171,7 @@ def make_depth_log(time_df, cast_id_col='SSSCC', report_dir=cfg.dirs["logs"], th
         .round()
         .astype(int)
     )
-    outfile = Path(report_dir, 'depth_log.csv')
+    outfile = Path(report_dir, "depth_log.csv")
     bottom_df[[cast_id_col, "DEPTH"]].to_csv(outfile, index=False)
 
     return True
@@ -175,4 +179,4 @@ def make_depth_log(time_df, cast_id_col='SSSCC', report_dir=cfg.dirs["logs"], th
 
 def export_bottom_bottle_details(report_dir):
     report_dir = validate_dir(report_dir, create=True)
-    report_file = Path(report_dir, 'bottom_bottle_details')
+    report_file = Path(report_dir, "bottom_bottle_details")

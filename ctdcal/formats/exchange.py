@@ -1,6 +1,7 @@
 """
 Functions to support importing from, converting to and exporting exchange files.
 """
+
 import logging
 from datetime import datetime as dt, timezone
 from pathlib import Path
@@ -18,19 +19,21 @@ log = logging.getLogger(__name__)
 
 
 def export_exchange(
-        time_data_all,
-        btl_data_all,
-        ssscc_list,
-        exchange_settings,
-        outdir=cfg.dirs["pressure"],
-        reportdir=cfg.dirs['logs'],
-        cast_id_col='SSSCC'
+    time_data_all,
+    btl_data_all,
+    ssscc_list,
+    exchange_settings,
+    outdir=cfg.dirs["pressure"],
+    reportdir=cfg.dirs["logs"],
+    cast_id_col="SSSCC",
 ):
     outdir = validate_dir(outdir, create=True)
     reportdir = validate_dir(reportdir, create=True)
 
     export_hy1_v1(btl_data_all, outdir, reportdir, cast_id_col, exchange_settings)
-    export_ct1_v1(time_data_all, ssscc_list, reportdir, outdir, cast_id_col, exchange_settings)
+    export_ct1_v1(
+        time_data_all, ssscc_list, reportdir, outdir, cast_id_col, exchange_settings
+    )
 
 
 def load_hy_file(path_to_hyfile):
@@ -59,15 +62,16 @@ def merge_hy1(df1, df2):
     Merges two hy1 files, returning the combined Pandas DataFrame.
     If the hy1 file has not been loaded yet, use load_hy_file.
 
-    Inputs
-    -------
+    Parameters
+    ----------
     df1 : Pandas DataFrame
-        First hy1 file for concatination
+        First hy1 file for concatenation
     df2 : Pandas DataFrame
-        Second hy1 file for concatination
+        Second hy1 file for concatenation
 
     Returns
-    df: Pandas DataFrame
+    -------
+    df : Pandas DataFrame
         Merged bottle file as a DataFrame
     """
 
@@ -170,10 +174,10 @@ def export_hy1_v1(df, out_dir, report_dir, cast_id_col, settings, org="ODF"):
     for param, attrs in settings.ctd_outputs.items():
         if param not in btl_data.columns:
             btl_data.rename(columns={attrs["sensor"]: param}, inplace=True)
-    btl_data.rename(columns={cast_id_col: 'SSSCC'}, inplace=True)
+    btl_data.rename(columns={cast_id_col: "SSSCC"}, inplace=True)
 
     # merge bottom bottle data
-    btl_data = pd.merge(btl_data, bottom_bottles, on='SSSCC', how='left')
+    btl_data = pd.merge(btl_data, bottom_bottles, on="SSSCC", how="left")
 
     btl_data["EXPOCODE"] = settings.expocode
     btl_data["SECT_ID"] = settings.section_id
@@ -184,13 +188,18 @@ def export_hy1_v1(df, out_dir, report_dir, cast_id_col, settings, org="ODF"):
 
     # sort by decreasing sample number (increasing pressure) and reindex
     btl_data = btl_data.sort_values(
-        by=["STNNBR", "CASTNO", "SAMPNO"], ascending=[True, True, False], ignore_index=True
+        by=["STNNBR", "CASTNO", "SAMPNO"],
+        ascending=[True, True, False],
+        ignore_index=True,
     )
 
     # use rinko oxy except for where seabird oxy is designated
-    btl_data['CTDOXY'] = btl_data['CTDOXY'].where(btl_data['SSSCC'].isin(settings.use_seabird_oxy), btl_data['CTDRINKO'])
-    btl_data['CTDOXY_FLAG_W'] = btl_data['CTDOXY_FLAG_W'].where(btl_data['SSSCC'].isin(settings.use_seabird_oxy), btl_data['CTDRINKO_FLAG_W'])
-
+    btl_data["CTDOXY"] = btl_data["CTDOXY"].where(
+        btl_data["SSSCC"].isin(settings.use_seabird_oxy), btl_data["CTDRINKO"]
+    )
+    btl_data["CTDOXY_FLAG_W"] = btl_data["CTDOXY_FLAG_W"].where(
+        btl_data["SSSCC"].isin(settings.use_seabird_oxy), btl_data["CTDRINKO_FLAG_W"]
+    )
 
     # round data
     # for col in ["CTDTMP", "CTDSAL", "SALNTY", "REFTMP"]:
@@ -204,12 +213,12 @@ def export_hy1_v1(df, out_dir, report_dir, cast_id_col, settings, org="ODF"):
     ).dropna()
     try:
         manual_depth_df = pd.read_csv(
-            Path(report_dir, 'manual_depth_log.csv'), dtype={cast_id_col: str}
+            Path(report_dir, "manual_depth_log.csv"), dtype={cast_id_col: str}
         )
     except FileNotFoundError:
         log.warning("manual_depth_log.csv not found... duplicating depth_log.csv")
         manual_depth_df = depth_df.copy()  # write manual_depth_log as copy of depth_log
-        manual_depth_df.to_csv(Path(report_dir, 'manual_depth_log.csv'), index=False)
+        manual_depth_df.to_csv(Path(report_dir, "manual_depth_log.csv"), index=False)
     full_depth_df = pd.concat([depth_df, manual_depth_df])
     # full_depth_df.drop_duplicates(subset=cast_id_col, keep="first", inplace=True)
     # ## 2025-04-23 changing to 'last', if there are duplicates we should trust the
@@ -242,7 +251,7 @@ def export_hy1_v1(df, out_dir, report_dir, cast_id_col, settings, org="ODF"):
 
     btl_data = btl_data[btl_columns.keys()]
     time_stamp = file_datetime + org
-    outfile = Path(out_dir, '%s_hy1.csv' % settings.expocode)
+    outfile = Path(out_dir, "%s_hy1.csv" % settings.expocode)
     with open(outfile, mode="w+") as f:
         f.write("BOTTLE, %s\n" % time_stamp)
         f.write(",".join(btl_columns.keys()) + "\n")
@@ -497,7 +506,7 @@ def _fill_surface_data(df, bin_size=2):
     df_surface = pd.DataFrame({"CTDPRS": np.arange(bin_size / 2, p_min, bin_size)})
     df_surface["interp_bool"] = True
     df = df_surface.merge(df, on="CTDPRS", how="outer")
-    df["interp_bool"].fillna(False, inplace=True)
+    df["interp_bool"] = df["interp_bool"].eq(True)  # NaN rows from merge -> False
     df = _flag_backfill_data(df).drop(columns="interp_bool")
 
     return df.bfill()
@@ -544,7 +553,9 @@ def _flag_backfill_data(
     return df
 
 
-def export_ct1_v1(df, ssscc_list, reportdir, outdir, cast_id_col, settings, org='ODFSIO'):
+def export_ct1_v1(
+    df, ssscc_list, reportdir, outdir, cast_id_col, settings, org="ODFSIO"
+):
     """
     Export continuous CTD (i.e. time) data to data/pressure/ directory as well as
     adding quality flags and removing unneeded columns.
@@ -581,7 +592,7 @@ def export_ct1_v1(df, ssscc_list, reportdir, outdir, cast_id_col, settings, org=
 
     # check that all columns are there
     ctd_col_names, ctd_col_units = [], []
-    for (param, attrs) in settings.ctd_outputs.items():
+    for param, attrs in settings.ctd_outputs.items():
         if param == "CTDPRS":
             ctd_col_names += [param]
             ctd_col_units += [attrs["units"]]
@@ -603,24 +614,24 @@ def export_ct1_v1(df, ssscc_list, reportdir, outdir, cast_id_col, settings, org=
                 log.warning(col + " missing, filling with -999s")
                 df[col] = -999
 
-    df.rename(columns={cast_id_col: 'SSSCC'}, inplace=True)
-    df['SSSCC'] = df['SSSCC'].astype(str).copy()
+    df.rename(columns={cast_id_col: "SSSCC"}, inplace=True)
+    df["SSSCC"] = df["SSSCC"].astype(str).copy()
 
     cast_details = pd.read_csv(
-            Path(reportdir, 'bottom_bottle_details.csv'),
-            dtype={'SSSCC': str},
+        Path(reportdir, "bottom_bottle_details.csv"),
+        dtype={"SSSCC": str},
     )
     depth_df = pd.read_csv(
-            Path(reportdir, 'depth_log.csv'), dtype={cast_id_col: str}, na_values=-999
+        Path(reportdir, "depth_log.csv"), dtype={cast_id_col: str}, na_values=-999
     ).dropna()
     try:
         manual_depth_df = pd.read_csv(
-                Path(reportdir, 'manual_depth_log.csv'), dtype={cast_id_col: str}
+            Path(reportdir, "manual_depth_log.csv"), dtype={cast_id_col: str}
         )
     except FileNotFoundError:
         log.warning("manual_depth_log.csv not found... duplicating depth_log.csv")
         manual_depth_df = depth_df.copy()  # write manual_depth_log as copy of depth_log
-        manual_depth_df.to_csv(Path(reportdir, 'manual_depth_log.csv'), index=False)
+        manual_depth_df.to_csv(Path(reportdir, "manual_depth_log.csv"), index=False)
     full_depth_df = pd.concat([depth_df, manual_depth_df])
     # full_depth_df.drop_duplicates(subset=cast_id_col, keep="first", inplace=True)
     # ## 2025-04-23 changing to 'last', we should be trusting the manual depths because if
@@ -648,7 +659,9 @@ def export_ct1_v1(df, ssscc_list, reportdir, outdir, cast_id_col, settings, org=
                 time_data[col] = time_data[col].astype(int)
 
         try:
-            depth = full_depth_df.loc[full_depth_df[cast_id_col] == ssscc, "DEPTH"].iloc[0]
+            depth = full_depth_df.loc[
+                full_depth_df[cast_id_col] == ssscc, "DEPTH"
+            ].iloc[0]
         except IndexError:
             log.warning(f"No depth logged for {ssscc}, setting to -999")
             depth = -999
@@ -661,26 +674,26 @@ def export_ct1_v1(df, ssscc_list, reportdir, outdir, cast_id_col, settings, org=
         now = dt.now(timezone.utc)
         file_datetime = now.strftime("%Y%m%d")  # %H:%M")
         file_datetime = file_datetime + org
-        outfile = Path(outdir, '%s_ct1.csv' % ssscc)
-        with open(outfile, 'w+') as f:
+        outfile = Path(outdir, "%s_ct1.csv" % ssscc)
+        with open(outfile, "w+") as f:
             # put in logic to check columns?
             # number_headers should be calculated, not defined
             ctd_header = (  # this is ugly but prevents tabs before label
-                    f"CTD,{file_datetime}\n"
-                    f"NUMBER_HEADERS = 11\n"
-                    f"EXPOCODE = {settings.expocode}\n"
-                    f"SECT_ID = {settings.section_id}\n"
-                    # TODO: the below depends on specific "SSSCC" cast names or slicing will fail. Rethink?
-                    # Also, if we stick with this, CCHDO does not keep the leading zeros, so we could trim
-                    # them here...
-                    f"STNNBR = {ssscc[:3]}\n"  # STNNBR = SSS
-                    f"CASTNO = {ssscc[3:]}\n"  # CASTNO = CC
-                    f"DATE = {cast_dict['DATE']}\n"
-                    f"TIME = {cast_dict['TIME']}\n"
-                    f"LATITUDE = {cast_dict['LATITUDE']:.4f}\n"
-                    f"LONGITUDE = {cast_dict['LONGITUDE']:.4f}\n"
-                    f"INSTRUMENT_ID = {settings.ctd_serial}\n"
-                    f"DEPTH = {depth:.0f}\n"
+                f"CTD,{file_datetime}\n"
+                f"NUMBER_HEADERS = 11\n"
+                f"EXPOCODE = {settings.expocode}\n"
+                f"SECT_ID = {settings.section_id}\n"
+                # TODO: the below depends on specific "SSSCC" cast names or slicing will fail. Rethink?
+                # Also, if we stick with this, CCHDO does not keep the leading zeros, so we could trim
+                # them here...
+                f"STNNBR = {ssscc[:3]}\n"  # STNNBR = SSS
+                f"CASTNO = {ssscc[3:]}\n"  # CASTNO = CC
+                f"DATE = {cast_dict['DATE']}\n"
+                f"TIME = {cast_dict['TIME']}\n"
+                f"LATITUDE = {cast_dict['LATITUDE']:.4f}\n"
+                f"LONGITUDE = {cast_dict['LONGITUDE']:.4f}\n"
+                f"INSTRUMENT_ID = {settings.ctd_serial}\n"
+                f"DEPTH = {depth:.0f}\n"
             )
             f.write(ctd_header)
             np.asarray(ctd_col_names).tofile(f, sep=",", format="%s")
@@ -759,7 +772,6 @@ def export_ct1(df, ssscc_list):
     full_depth_df.drop_duplicates(subset="SSSCC", keep="first", inplace=True)
 
     for ssscc in ssscc_list:
-
         time_data = df[df["SSSCC"] == ssscc].copy()
         time_data = pressure_sequence(time_data)
         # switch oxygen primary sensor to rinko
