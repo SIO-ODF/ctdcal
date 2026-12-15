@@ -5,7 +5,7 @@ Extracts parameters and cal coeffs from instrument xml config file.
 Currently only used for getting SBE43 coeffs for oxy calibration stage.
 """
 
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 from ctdcal.common import list_to_file, validate_dir

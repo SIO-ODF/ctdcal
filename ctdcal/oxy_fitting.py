@@ -4,7 +4,7 @@ Module for processing oxygen from CTD and bottle samples.
 
 import csv
 import logging
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 from collections import OrderedDict
 from pathlib import Path
 

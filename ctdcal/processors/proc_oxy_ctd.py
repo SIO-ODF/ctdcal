@@ -3,7 +3,7 @@ Processes dissolved oxygen data from CTD sensors.
 """
 
 import logging
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 import gsw
