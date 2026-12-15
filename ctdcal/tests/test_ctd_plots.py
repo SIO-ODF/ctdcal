@@ -1,3 +1,4 @@
+import matplotlib
 import numpy as np
 import pandas as pd
 import pytest
@@ -8,6 +9,9 @@ from ctdcal.plotting.plot_fit import (
     residual_vs_station,
     _intermediate_residual_plot,
 )
+
+# Windowsw Tcl fix
+matplotlib.use("Agg")
 
 
 def test_residual_vs_pressure(tmp_path):
