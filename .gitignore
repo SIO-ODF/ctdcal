@@ -73,3 +73,4 @@ htmlcov/*
 
 __pycache__/
 ctdcal/_version.py
+.vscode/settings.json

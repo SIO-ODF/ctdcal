@@ -1,22 +1,92 @@
 [build-system]
-requires = ["setuptools>=30.3.0", "wheel", "setuptools_scm[toml]>=3.4"]
+requires = ["setuptools>=77", "setuptools-scm>=8"]
 build-backend = "setuptools.build_meta"
 
-[tool.setuptools_scm]
-write_to = "ctdcal/_version.py"
-write_to_template = 'version = "{version}"'
+[project]
+name = "ctdcal"
+description = "CTD and bottle data processing package from UCSD ODF"
+readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE.md"]
+authors = [
+    { name = "Joseph Gum" },
+    { name = "Andrew Barna" },
+    { name = "Michael Kovatch" },
+    { name = "Aaron Mau", email = "ajmau@ucsd.edu" },
+    { name = "Allen Smith" },
+]
 
-[tool.isort]
-profile = "black"
+keywords = ["oceanography", "seawater", "TEOS-10", "ctd", "calibration"]
+
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Intended Audience :: Science/Research",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.13",
+    "Topic :: Scientific/Engineering",
+]
+requires-python = ">=3.13"
+dynamic = ["version"]
+
+dependencies = [
+    "bokeh",
+    "click",
+    "gsw",
+    "matplotlib",
+    "munch",
+    "numpy>=2.1",
+    "pandas>=2.2,<3",
+    "pytz",
+    "pyyaml",
+    "requests",
+    "scipy",
+    "tornado",
+]
+
+[project.optional-dependencies]
+qc = ["altair", "streamlit"]    #   For QC testing functionality
+tests = ["pytest", "pytest-cov", "mypy"]
+docs = ["sphinx", "furo", "nbsphinx", "jupytext", "ipykernel"]
+dev = [
+    "ctdcal[tests,docs,qc]",
+    "pre-commit",
+    "ruff",
+    "build",
+    "twine",
+]
+complete = ["ctdcal[dev]"]
+
+[project.scripts]
+ctdcal = "ctdcal.__main__:cli"
+
+[project.urls]
+Homepage = "https://github.com/SIO-ODF/ctdcal"
+Documentation = "https://ctdcal.readthedocs.io"
+Repository = "https://github.com/SIO-ODF/ctdcal"
+
+[tool.setuptools.packages.find]
+include = ["ctdcal*"]
+
+[tool.setuptools.package-data]
+ctdcal = ["*.yaml"]
+
+[tool.setuptools_scm]
+version_file = "ctdcal/_version.py"
+version_file_template = 'version = "{version}"'
 
 [tool.mypy]
-python_version = 3.11
+python_version = "3.13"
 files = "ctdcal/io.py"
 
 [[tool.mypy.overrides]]
-module = [
-    "pandas",
-    "numpy",
-    "requests"
-]
+module = ["pandas", "numpy", "requests"]
 ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 88
+
+[tool.ruff.lint]
+select = ["E", "F", "W"]
+ignore = ["E501", "E266", "F403"]
