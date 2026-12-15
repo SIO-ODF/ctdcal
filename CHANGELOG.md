@@ -12,7 +12,10 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Fixed
 * Syntax error in the `cstar_ug/l` entry of `tools/header_lookup.py`
+* `sbe9` now checks for its `Slope` and `Offset` pressure coefficients up front, and its unit test covers them
 * Updated badges in README.md
+* `test_make_cast_id_list` no longer writes `inst/cast_id_list.csv` into the working directory
+* Docs build warnings: invalid `language` setting, outdated module list, and docstring formatting
 
 ### Removed
 * `setup.cfg`, `setup.py`, `MANIFEST.in` and `environment.yml` (replaced by `pyproject.toml`)
