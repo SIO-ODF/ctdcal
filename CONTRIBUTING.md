@@ -66,3 +66,29 @@ $ git push origin branch_name
 * Code must pass tests on entire testing matrix (python versions for linux/mac/windows).
 * Code must be formatted properly (checked with `ruff`, configured in `pyproject.toml`).
 * Code must be documented following [numpydoc style docstrings](https://numpydoc.readthedocs.io/en/latest/format.html) to be compatible with Sphinx auto-documentation.
+
+## Making a release
+Releases are published automatically by GitHub Actions (see [.github/workflows/](https://github.com/SIO-ODF/ctdcal/tree/main/.github/workflows)). The package version comes from the git tag through `setuptools-scm`, so there is no version number to edit by hand.
+
+Before releasing, add an entry for the new version to [CHANGELOG.md](CHANGELOG.md).
+
+### Test release on TestPyPI
+With the branch up to date and pushed, tag the current commit with a new, unused test version:
+
+```
+$ git tag -a v0.1.1b2 -m ""
+$ git push --tags
+```
+
+Pushing a `vX.Y.Z` tag triggers the TestPyPI workflow. Check the [Actions page](https://github.com/SIO-ODF/ctdcal/actions) to make sure the test release succeeded.
+
+### Full release on PyPI
+Check out and tag the commit to be released with the new version number (`vX.Y.Z`), then push the tag (this also triggers the TestPyPI workflow above):
+
+```
+$ git checkout <commit_hash>
+$ git tag -a v0.2.0 -m ""
+$ git push --tags
+```
+
+Then [create a new release](https://github.com/SIO-ODF/ctdcal/releases/new) on GitHub from that tag. Publishing the release triggers the workflow that uploads to PyPI.
