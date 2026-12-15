@@ -8,7 +8,7 @@
 
    Jupyter tutorials <tutorials>
    API reference <api>
-   Contribute on GitHub <https://github.com/cchdo/ctdcal>
+   Contribute on GitHub <https://github.com/SIO-ODF/ctdcal>
 
 ************************************************
 ctdcal: Process and calibrate CTD data in Python
