@@ -105,7 +105,7 @@ def main(argv):
         df_complete_reft = df_complete_reft.groupby("SAMPNO").first()
         df_complete_reft.reset_index(inplace=True)
         df_complete_reft = df_complete_reft.sort_index(axis=1)
-        df_all = df_all.append(df_complete_reft)
+        df_all = pd.concat([df_all, df_complete_reft])
         # turn any nans to flag 9 values
         fillna_values = {
             "CTDBACKSCATTER": -999,

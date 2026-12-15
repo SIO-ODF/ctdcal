@@ -506,7 +506,7 @@ def _fill_surface_data(df, bin_size=2):
     df_surface = pd.DataFrame({"CTDPRS": np.arange(bin_size / 2, p_min, bin_size)})
     df_surface["interp_bool"] = True
     df = df_surface.merge(df, on="CTDPRS", how="outer")
-    df["interp_bool"].fillna(False, inplace=True)
+    df["interp_bool"] = df["interp_bool"].eq(True)  # NaN rows from merge -> False
     df = _flag_backfill_data(df).drop(columns="interp_bool")
 
     return df.bfill()

@@ -61,7 +61,7 @@ class TestCast:
         parser.raw_file_end_times = fake_timestamps
         parser.start_times = {cast_id: fake_cast_date}
         cast.select_raw_file(parser)
-        assert cast.raw_file.stem is "p"
+        assert cast.raw_file.stem == "p"
 
         # test cast date more recent than raw files
         cast.raw_file = None
