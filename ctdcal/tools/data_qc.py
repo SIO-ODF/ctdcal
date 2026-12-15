@@ -204,16 +204,17 @@ fig.line(
     source=src_plot_trace,
     legend_label="CTD Trace",
 )
-btl_sal = fig.asterisk(
+btl_sal = fig.scatter(
     "x",
     "y",
+    marker="asterisk",
     size=12,
     line_width=1.5,
     color="#0033CC",
     source=src_plot_btl,
     legend_label="Bottle sample",
 )
-ctd_sal = fig.circle(
+ctd_sal = fig.scatter(
     "x",
     "y",
     size=7,
@@ -221,9 +222,10 @@ ctd_sal = fig.circle(
     source=src_plot_downcast,
     legend_label="Downcast CTD sample",
 )
-upcast_sal = fig.triangle(
+upcast_sal = fig.scatter(
     "x",
     "y",
+    marker="triangle",
     size=7,
     color="#00BB00",
     source=src_plot_upcast,
@@ -262,9 +264,10 @@ thresh = threshes[parameter.value]
 p_range = np.array([6000, 2000, 1000, 500])
 thresh = np.append(thresh, thresh[-1])
 p_range = np.append(p_range, 0)
-btl_sal2 = fig2.asterisk(
+btl_sal2 = fig2.scatter(
     "x",
     "y",
+    marker="asterisk",
     size=12,
     line_width=1.5,
     color="#0033CC",
