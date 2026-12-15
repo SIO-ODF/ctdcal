@@ -119,9 +119,10 @@ def get_bottle_data(cast, bottle_times, interval=2, cast_id=None):
     Selects data from cast at bottle fire times and averages over the period
     set by interval. Adds bottle numbers and standard deviation for temperature
     data.
+
     TODO: needs some data validation e.g. testing bottle times against pressures
-        to confirm alignment and correct instrument time (not set to local or
-        something), and which pressure to use (pressure_cor vs sea_pressure)
+    to confirm alignment and correct instrument time (not set to local or
+    something), and which pressure to use (pressure_cor vs sea_pressure)
 
     Parameters
     ----------

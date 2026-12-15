@@ -569,10 +569,11 @@ def rinko_temperature_cal_parameters(**kwargs):
 
 
 def rinko_oxygen_cal(o2_cal, pressure, temp, oxyvolts, os, ref_oxy, switch):
-    """ "
-    Rinko oxygen fitting routine using the equation:
-        Calculates Rinko P of the equation P = G + H * P'
-        where P is DO physical value IN PERCENT [%]
+    """
+    Rinko oxygen fitting routine.
+
+    Calculates Rinko P of the equation P = G + H * P',
+    where P is DO physical value IN PERCENT [%].
 
     Fits 7 Coef:
     coef[0] = A

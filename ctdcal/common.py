@@ -440,18 +440,29 @@ def print_progress_bar(
     """
     A progress bar, helpful for implementing into loops or highlighting progression through processing.
 
+    Call in a loop to create terminal progress bar.
+
+    Credit: u/Greenstick,
     https://stackoverflow.com/questions/3173320/text-progress-bar-in-terminal-with-block-characters/13685020
-    credit: u/Greenstick
-    Call in a loop to create terminal progress bar
-    @params:
-        iteration   - Required  : current iteration (Int)
-        total       - Required  : total iterations (Int)
-        prefix      - Optional  : prefix string (Str)
-        suffix      - Optional  : suffix string (Str)
-        decimals    - Optional  : positive number of decimals in percent complete (Int)
-        length      - Optional  : character length of bar (Int)
-        fill        - Optional  : bar fill character (Str)
-        printEnd    - Optional  : end character (e.g. "\r", "\r\n") (Str)
+
+    Parameters
+    ----------
+    iteration : int
+        Current iteration
+    total : int
+        Total iterations
+    prefix : str, optional
+        Prefix string
+    suffix : str, optional
+        Suffix string
+    decimals : int, optional
+        Positive number of decimals in percent complete
+    length : int, optional
+        Character length of bar
+    fill : str, optional
+        Bar fill character
+    printEnd : str, optional
+        End character (e.g. "\\r", "\\r\\n")
     """
     percent = ("{0:." + str(decimals) + "f}").format(100 * (iteration / float(total)))
     filledLength = int(length * iteration // total)

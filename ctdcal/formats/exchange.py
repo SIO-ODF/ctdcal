@@ -62,15 +62,16 @@ def merge_hy1(df1, df2):
     Merges two hy1 files, returning the combined Pandas DataFrame.
     If the hy1 file has not been loaded yet, use load_hy_file.
 
-    Inputs
-    -------
+    Parameters
+    ----------
     df1 : Pandas DataFrame
-        First hy1 file for concatination
+        First hy1 file for concatenation
     df2 : Pandas DataFrame
-        Second hy1 file for concatination
+        Second hy1 file for concatenation
 
     Returns
-    df: Pandas DataFrame
+    -------
+    df : Pandas DataFrame
         Merged bottle file as a DataFrame
     """
 
