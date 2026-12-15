@@ -8,10 +8,9 @@ and uses that to check and parse the hex file.
 import datetime
 import re
 import struct
-import xml.etree.cElementTree as ET
+import xml.etree.ElementTree as ET
 
 import numpy as np
-from pytz import timezone
 
 
 class SBEReader:
@@ -381,12 +380,12 @@ class SBEReader:
             # time = scan_start + seconds
             # return time.isoformat()
             time = scan_start + seconds
-            return time.replace(tzinfo=timezone("UTC")).timestamp()
+            return time.replace(tzinfo=datetime.timezone.utc).timestamp()
         elif sbe_type == "nmea":
             # time = nmea_start + seconds
             # return time.isoformat()
             time = nmea_start + seconds
-            return time.replace(tzinfo=timezone("UTC")).timestamp()
+            return time.replace(tzinfo=datetime.timezone.utc).timestamp()
         else:
             raise Exception(
                 'Please choose "nmea" or "scan" for second input to _sbe_time()'
@@ -403,9 +402,13 @@ class SBEReader:
         """
 
         # values as state by SBE in manual
-        scan_start = datetime.datetime(1970, 1, 1, 0, 0, 0, tzinfo=timezone("UTC"))
-        nmea_start = datetime.datetime(2000, 1, 1, 0, 0, 0, tzinfo=timezone("UTC"))
-        utc_time = utc_time.replace(tzinfo=timezone("UTC"))
+        scan_start = datetime.datetime(
+            1970, 1, 1, 0, 0, 0, tzinfo=datetime.timezone.utc
+        )
+        nmea_start = datetime.datetime(
+            2000, 1, 1, 0, 0, 0, tzinfo=datetime.timezone.utc
+        )
+        utc_time = utc_time.replace(tzinfo=datetime.timezone.utc)
         if sbe_type == "scan":
             time = utc_time - scan_start
         elif sbe_type == "nmea":
@@ -441,7 +444,7 @@ class SBEReader:
                 hz_counter = 0
                 current_scan_time = current_scan_time + datetime.timedelta(seconds=1)
             line = line + str(
-                current_scan_time.replace(tzinfo=timezone("UTC")).timestamp()
+                current_scan_time.replace(tzinfo=datetime.timezone.utc).timestamp()
             )
             output.append(line)
             hz_counter += 1
