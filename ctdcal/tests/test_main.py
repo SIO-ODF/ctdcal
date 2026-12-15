@@ -1,4 +1,5 @@
 import logging
+from contextlib import chdir
 from pathlib import Path, PosixPath, WindowsPath
 
 from click.testing import CliRunner
@@ -18,7 +19,7 @@ def test_cli():
 
 def test_debug(tmp_path):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with chdir(tmp_path):
         # default options
         result = runner.invoke(main.cli, "process")
         assert "Debug mode off" in result.output
@@ -34,7 +35,7 @@ def test_debug(tmp_path):
 
 def test_init(tmp_path, caplog):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with chdir(tmp_path):
         # check first init call creates dirs successfully
         with caplog.at_level(logging.INFO):
             result = runner.invoke(main.init)
@@ -64,7 +65,7 @@ def test_import_data():
 
 def test_process(tmp_path, caplog):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with chdir(tmp_path):
         # default options
         with caplog.at_level(logging.INFO):
             result = runner.invoke(main.process)
@@ -82,7 +83,7 @@ def test_process(tmp_path, caplog):
 
 def test_cruise_report(tmp_path, caplog):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with chdir(tmp_path):
         with caplog.at_level(logging.INFO):
             result = runner.invoke(main.cruise_report)
         assert isinstance(result.exception, FileNotFoundError)
@@ -91,7 +92,7 @@ def test_cruise_report(tmp_path, caplog):
 
 def test_quick_convert(tmp_path, caplog):
     runner = CliRunner()
-    with runner.isolated_filesystem(temp_dir=tmp_path):
+    with chdir(tmp_path):
         with caplog.at_level(logging.INFO):
             result = runner.invoke(main.quick_convert)
         assert result.exit_code == 0
