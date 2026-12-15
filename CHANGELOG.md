@@ -9,6 +9,7 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Updated for numpy 2 (`numpy>=2.1`) and pandas 2 (`pandas>=2.2,<3`)
 * Package metadata, dependencies and tool settings consolidated into `pyproject.toml`; optional dependency groups are `tests`, `docs`, `qc`, `dev` and `complete`
 * `ruff` replaces `black`, `flake8` and `isort` for linting and formatting, including in the pre-commit hooks. the codebase has been reformatted with `ruff format`
+* Added additional unit tests for recent tweaks.
 
 ### Fixed
 * Syntax error in the `cstar_ug/l` entry of `tools/header_lookup.py`
@@ -16,10 +17,13 @@ This project adheres to [Semantic Versioning](https://semver.org/).
 * Updated badges in README.md
 * `test_make_cast_id_list` no longer writes `inst/cast_id_list.csv` into the working directory
 * Docs build warnings: invalid `language` setting, outdated module list, and docstring formatting
+* Removed/deprecated API calls for numpy 2, pandas 2, bokeh 3.4+ and click 8.2+: `np.float` in `ctd_align`, `DataFrame.append` in `ctd_to_bottle`, `DataFrame.applymap` (now `DataFrame.map`), a chained `fillna(inplace=True)` that does nothing under copy-on-write, bokeh `circle`/`triangle`/`asterisk` glyphs (now `scatter`), and `CliRunner.isolated_filesystem` in tests.
+* `xml.etree.cElementTree` (deprecated alias) replaced with `xml.etree.ElementTree`.
 
 ### Removed
 * `setup.cfg`, `setup.py`, `MANIFEST.in` and `environment.yml` (replaced by `pyproject.toml`)
 * `RELEASE.md` (release instructions moved to CONTRIBUTING.md)
+* `pytz` dependency (replaced with the standard library's `datetime.timezone.utc`)
 
 ## v0.1.5b (2022-09-11)
 
