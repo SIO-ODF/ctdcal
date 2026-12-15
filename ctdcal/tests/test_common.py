@@ -127,21 +127,28 @@ class TestCastListFunctions:
         return path
 
     def test_make_cast_id_list(self, tmp_dir):
-        inst = "inst"
-        validate_dir(Path(tmp_dir, "raw", inst), create=True)
+        rawdir = validate_dir(Path(tmp_dir, "raw", "inst"), create=True)
+        outdir = Path(tmp_dir, "out")
         # test happy path
         with patch(
             "pathlib.Path.glob",
             return_value=[Path(p) for p in ["a.spam", "b.spam", "f.spam"]],
         ):
-            id_list = make_cast_id_list(tmp_dir, inst, tmp_dir)
+            id_list = make_cast_id_list(rawdir)
         assert len(id_list) == 3
         assert id_list[2] == "f"
+
+        with patch(
+            "pathlib.Path.glob",
+            return_value=[Path(p) for p in ["a.spam", "b.spam", "f.spam"]],
+        ):
+            make_cast_id_list(rawdir, outdir=outdir)
+        assert Path(outdir, "cast_id_list.csv").read_text().split() == ["a", "b", "f"]
 
         # test no raw files
         with patch("pathlib.Path.glob", return_value=[]):
             with pytest.raises(FileNotFoundError):
-                make_cast_id_list(tmp_dir, inst, tmp_dir)
+                make_cast_id_list(rawdir, outdir=outdir)
 
     @patch("ctdcal.common.make_cast_id_list")
     def test_get_cast_id_list(self, mock_make, tmp_dir, tmp_file):
