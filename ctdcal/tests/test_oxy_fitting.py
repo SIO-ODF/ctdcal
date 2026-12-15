@@ -44,3 +44,8 @@ def test_calculate_weights():
     wgt = calculate_weights(pressure)
 
     assert np.array_equal(wgt, wgt_manual)
+
+
+def test_legacy_oxy_fitting_imports():
+    # legacy module: check it still imports on current Python/numpy/pandas
+    import ctdcal.oxy_fitting  # noqa: F401
