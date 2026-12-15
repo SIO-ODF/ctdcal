@@ -1,6 +1,7 @@
 """
 Classes, definitions and utilities for all ctdcal modules
 """
+
 import logging
 from io import BufferedIOBase, BytesIO, StringIO
 from pathlib import Path
@@ -27,6 +28,7 @@ cfg = get_ctdcal_config()
 # Function definitions
 # --------------------
 
+
 # Configuration
 def load_user_config(cfgfile):
     """
@@ -43,7 +45,7 @@ def load_user_config(cfgfile):
     Munch object
     """
     cfgfile = validate_file(cfgfile)
-    with open(cfgfile, 'r') as f:
+    with open(cfgfile, "r") as f:
         cfg = yaml.safe_load(f)
         return munchify(cfg)
 
@@ -147,7 +149,7 @@ def load_cnv(cnv_file: Union[str, Path]) -> pd.DataFrame:
         cnv_file,
         skiprows=range(0, data_index),
         # delim_whitespace=True,
-        sep=r'\s+',
+        sep=r"\s+",
         names=cols,
         engine="python",
         skipinitialspace=True,
@@ -220,8 +222,9 @@ def list_to_file(fname, outdir, lst):
     """
     outdir = validate_dir(outdir)
     outfile = Path(outdir, fname)
-    with open(outfile, 'w') as f:
-        f.write('\n'.join(lst))
+    with open(outfile, "w") as f:
+        f.write("\n".join(lst))
+
 
 def load_exchange_ctd(
     ctd_file: Union[str, Path, BufferedIOBase],
@@ -322,7 +325,7 @@ def load_exchange_ctd(
 
 
 ## Cast list functions
-def make_cast_id_list(rawdir, outdir=None, pattern='*.hex', fname='cast_id_list.csv'):
+def make_cast_id_list(rawdir, outdir=None, pattern="*.hex", fname="cast_id_list.csv"):
     """
     Attempt to automatically generate list of station/casts from raw files.
     """
@@ -330,7 +333,7 @@ def make_cast_id_list(rawdir, outdir=None, pattern='*.hex', fname='cast_id_list.
     raw_files = Path(search_dir).glob(pattern)
     cast_id_list = sorted([f.stem for f in raw_files])
     if len(cast_id_list) < 1:
-        raise FileNotFoundError('No raw data files found.')
+        raise FileNotFoundError("No raw data files found.")
     # pd.Series(casts, dtype=str).to_csv(fname, header=None, index=False, mode="x")
     if outdir is not None:
         outdir = validate_dir(outdir, create=True)
@@ -344,8 +347,10 @@ def load_fit_groups(casts, fit_groups):
         for value in fit_group:
             ct = casts.count(value)
             if ct != 1:
-                raise ValueError("Invalid fit group definitions: %s must occur only once, but %s occurrances were found."
-                                 % (value, ct))
+                raise ValueError(
+                    "Invalid fit group definitions: %s must occur only once, but %s occurrances were found."
+                    % (value, ct)
+                )
         group_casts = []
         for starting_cast in fit_group:
             start_idx = casts.index(starting_cast)
@@ -354,9 +359,10 @@ def load_fit_groups(casts, fit_groups):
             else:
                 next_cast = fit_group[fit_group.index(starting_cast) + 1]
                 end_idx = casts.index(next_cast)
-            group_casts.append([cast for cast in casts[start_idx: end_idx]])
+            group_casts.append([cast for cast in casts[start_idx:end_idx]])
         fit_groups_all[name] = group_casts
     return munchify(fit_groups_all)
+
 
 def get_cast_id_list(fname, rawdir, outdir, auto_generate=True):
     """
@@ -387,8 +393,9 @@ def get_cast_id_list(fname, rawdir, outdir, auto_generate=True):
     # file exists or has been auto-generated
     with open(fname, "r") as f:
         # skip comment lines
-        id_list = [line.strip() for line in f.readlines() if not line.startswith('#')]
+        id_list = [line.strip() for line in f.readlines() if not line.startswith("#")]
     return id_list
+
 
 def get_ssscc_list(fname="data/ssscc.csv"):
     """
@@ -405,7 +412,9 @@ def get_ssscc_list(fname="data/ssscc.csv"):
     list
         Cast names or identifiers, as a list of strings.
     """
-    log.warning("Use of get_ssscc_list() is deprecated. Use get_cast_id_list() instead.")
+    log.warning(
+        "Use of get_ssscc_list() is deprecated. Use get_cast_id_list() instead."
+    )
     ssscc_list = []
     with open(fname, "r") as lines:
         for line in lines:
@@ -417,15 +426,16 @@ def get_ssscc_list(fname="data/ssscc.csv"):
 
 # Utilities
 
+
 def print_progress_bar(
-        iteration,
-        total,
-        prefix="",
-        suffix="",
-        decimals=1,
-        length=100,
-        fill="█",
-        printEnd="\r",
+    iteration,
+    total,
+    prefix="",
+    suffix="",
+    decimals=1,
+    length=100,
+    fill="█",
+    printEnd="\r",
 ):
     """
     A progress bar, helpful for implementing into loops or highlighting progression through processing.
@@ -446,7 +456,9 @@ def print_progress_bar(
     percent = ("{0:." + str(decimals) + "f}").format(100 * (iteration / float(total)))
     filledLength = int(length * iteration // total)
     bar = fill * filledLength + "-" * (length - filledLength)
-    print(f"\r{prefix} |{bar}| {percent}% {suffix}", end=printEnd)  # Potential to add to log
+    print(
+        f"\r{prefix} |{bar}| {percent}% {suffix}", end=printEnd
+    )  # Potential to add to log
     # Print New Line on Complete
     if iteration == total:
         print()

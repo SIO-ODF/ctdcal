@@ -2,6 +2,7 @@
 Module for parsing and processing oxygen from ODF LabVIEW oxygen
 titration software
 """
+
 import csv
 import logging
 from collections import OrderedDict
@@ -23,18 +24,17 @@ def proc_oxy(casts, raw_dir, proc_dir):
     raw_dir = validate_dir(raw_dir)
     proc_dir = validate_dir(proc_dir, create=True)
 
-
     for cast_id in casts:
         oxy_file = Path(raw_dir, cast_id)
-        outfile = Path(proc_dir, '%s_oxy.csv' % cast_id)
+        outfile = Path(proc_dir, "%s_oxy.csv" % cast_id)
         if outfile.exists():
             log.info(f"{outfile} already exists in {proc_dir}... skipping")
             continue
         else:
             if oxy_file.exists():
                 oxy_data, params = load_winkler_oxy(oxy_file)
-                oxy_data.rename(columns={'BOTTLENO_OXY': 'btl_fire_num'}, inplace=True)
-                oxy_data['cast_id'] = cast_id
+                oxy_data.rename(columns={"BOTTLENO_OXY": "btl_fire_num"}, inplace=True)
+                oxy_data["cast_id"] = cast_id
                 oxy_data.to_csv(outfile, index=False)
             else:
                 log.warning(f"Oxy file for cast {cast_id} does not exist... skipping")
@@ -226,7 +226,9 @@ def gather_oxy_params(oxy_file):
     return params
 
 
-def calculate_bottle_oxygen(ssscc_list, ssscc_col, rawdir, titr_vol, titr_temp, flask_nums, cast_id='SSSCC'):
+def calculate_bottle_oxygen(
+    ssscc_list, ssscc_col, rawdir, titr_vol, titr_temp, flask_nums, cast_id="SSSCC"
+):
     """
     Wrapper function for collecting parameters and calculating oxygen values from
     Winkler titrations.
@@ -263,7 +265,7 @@ def calculate_bottle_oxygen(ssscc_list, ssscc_col, rawdir, titr_vol, titr_temp, 
         params = pd.concat([params, df])
 
     # get flask volumes and merge with titration parameters
-    flask_file = Path(rawdir, 'o2flasks.vol')
+    flask_file = Path(rawdir, "o2flasks.vol")
     flask_df = load_flasks(flask_file=flask_file)
     volumes = pd.merge(flask_nums, flask_df, how="left")["FLASK_VOL"].values
     params = pd.merge(ssscc_col, params, how="left")
@@ -281,12 +283,9 @@ def calculate_bottle_oxygen(ssscc_list, ssscc_col, rawdir, titr_vol, titr_temp, 
     V_reg = 2.0  # volume of reagents (mL)
 
     oxy_mL_L = (
-        (
-            ((titr_vol.values - params["V_blank"]) * params["V_KIO3"] * N_KIO3_20C * E)
-            / (params["V_std"] - params["V_blank"])
-            - 1000 * DO_reg
-        )
+        ((titr_vol.values - params["V_blank"]) * params["V_KIO3"] * N_KIO3_20C * E)
+        / (params["V_std"] - params["V_blank"])
+        - 1000 * DO_reg
     ) / (volumes - V_reg)
 
     return oxy_mL_L.values
-

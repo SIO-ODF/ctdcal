@@ -1,6 +1,7 @@
 """
 Functions for fitting CTD oxy data to bottle oxy data.
 """
+
 import logging
 from pathlib import Path
 
@@ -61,20 +62,20 @@ def calculate_weights(pressure):
 
 
 def guess_sbe43_coeffs(caldir):
-    coeffs_files = sorted(Path(caldir).glob('*sbe43_coeffs.csv'))
+    coeffs_files = sorted(Path(caldir).glob("*sbe43_coeffs.csv"))
     infile = (coeffs_files)[0]
-    with open(infile, 'r') as infile:
+    with open(infile, "r") as infile:
         coeffs = [float(line) for line in infile.readlines()]
         return coeffs
 
 
-def sbe43_oxy_fit(merged_df, fig_dir, sbe_coef0, f_suffix=None, cast_id_col='SSSCC'):
+def sbe43_oxy_fit(merged_df, fig_dir, sbe_coef0, f_suffix=None, cast_id_col="SSSCC"):
     """
     Fit weighted oxygen data following match_sigmas with the option for initial coefficients.
     """
 
     # Plot data to be fit together
-    f_out = Path(fig_dir, 'sbe43_residual%s_prefit.pdf' % f_suffix)
+    f_out = Path(fig_dir, "sbe43_residual%s_prefit.pdf" % f_suffix)
     _intermediate_residual_plot(
         merged_df["REFOXY"] - merged_df["CTDOXY"],
         merged_df["CTDPRS"],
@@ -90,7 +91,7 @@ def sbe43_oxy_fit(merged_df, fig_dir, sbe_coef0, f_suffix=None, cast_id_col='SSS
     #     sbe_coef0 = guess_sbe43_coeffs(caldir)  # load initial coefficient guess
 
     # Curve fit (weighted)
-    weights = calculate_weights(merged_df["CTDPRS"].mask(merged_df['CTDPRS'] < 0, 0))
+    weights = calculate_weights(merged_df["CTDPRS"].mask(merged_df["CTDPRS"] < 0, 0))
     fit_vars = ["CTDOXYVOLTS", "CTDPRS", "CTDTMP", "dv_dt", "OS"]
     fit_data = tuple(merged_df[v] for v in fit_vars)
     res = scipy.optimize.minimize(
@@ -109,9 +110,10 @@ def sbe43_oxy_fit(merged_df, fig_dir, sbe_coef0, f_suffix=None, cast_id_col='SSS
     merged_df = merged_df[np.abs(merged_df["residual"]) <= cutoff].copy()
 
     while not thrown_values.empty:  # runs as long as there are thrown_values
-
         p0 = tuple(cfw_coefs)  # initialize coefficients with previous results
-        weights = calculate_weights(merged_df["CTDPRS"].mask(merged_df['CTDPRS'] < 0, 0))
+        weights = calculate_weights(
+            merged_df["CTDPRS"].mask(merged_df["CTDPRS"] < 0, 0)
+        )
         fit_data = tuple(merged_df[v] for v in fit_vars)  # merged_df changes each loop
         res = scipy.optimize.minimize(
             PMEL_oxy_weighted_residual,
@@ -130,7 +132,7 @@ def sbe43_oxy_fit(merged_df, fig_dir, sbe_coef0, f_suffix=None, cast_id_col='SSS
 
     # intermediate plots to diagnose data chunks goodness
     if f_suffix is not None:
-        f_out = Path(fig_dir, 'sbe43_residual%s.pdf' % f_suffix)
+        f_out = Path(fig_dir, "sbe43_residual%s.pdf" % f_suffix)
         _intermediate_residual_plot(
             merged_df["residual"],
             merged_df["CTDPRS"],
@@ -207,7 +209,6 @@ def match_sigmas(
 
     # calculate sigma referenced to multiple depths
     for idx, p_ref in enumerate([0, 1000, 2000, 3000, 4000, 5000, 6000]):
-
         # pandas 1.2.1 ufunc issue workaround
         btl_inputs = np.broadcast_arrays(
             btl_data["SA"], btl_data["CTDTMP"], btl_data["CTDPRS"], p_ref
@@ -262,7 +263,9 @@ def match_sigmas(
     return merged_df
 
 
-def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cast_id_col='SSSCC'):
+def calibrate_oxy(
+    btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cast_id_col="SSSCC"
+):
     """
     Non-linear least squares fit chemical sensor oxygen against bottle oxygen.
 
@@ -282,7 +285,7 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
     log.info("Calibrating oxygen (SBE43)")
     # Plot all pre fit data
     fig_dir = validate_dir(fig_dir, create=True)
-    f_out = Path(fig_dir, 'sbe43_residual_all_prefit.pdf')
+    f_out = Path(fig_dir, "sbe43_residual_all_prefit.pdf")
     _intermediate_residual_plot(
         btl_df["OXYGEN"] - btl_df["CTDOXY"],
         btl_df["CTDPRS"],
@@ -296,7 +299,7 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
     sbe43_dict = {}
     all_sbe43_fit = pd.DataFrame()
 
-    if 'master_index' in btl_df.columns:
+    if "master_index" in btl_df.columns:
         # for backwards compatibility
         btl_df.set_index("master_index", inplace=True)
 
@@ -312,16 +315,16 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
             continue
         sbe43_merged = match_sigmas(
             cal_dir,
-            btl_data['CTDPRS'],
-            btl_data['OXYGEN'],
+            btl_data["CTDPRS"],
+            btl_data["OXYGEN"],
             btl_data["CTDTMP1"],
             btl_data["SA"],
             btl_data.index,
             time_data["OS"],
-            time_data['CTDPRS'],
-            time_data['CTDTMP1'],
+            time_data["CTDPRS"],
+            time_data["CTDTMP1"],
             time_data["SA"],
-            time_data['CTDOXYVOLTS'],
+            time_data["CTDOXYVOLTS"],
             time_data["scan_datetime"],
         )
         sbe43_merged = sbe43_merged.reindex(btl_data.index)  # add nan rows back in
@@ -337,7 +340,13 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
 
     # Fit ALL oxygen stations together to get initial coefficient guess
     coeffs_guess = guess_sbe43_coeffs(cal_dir)
-    (sbe_coef0, _) = sbe43_oxy_fit(all_sbe43_merged, fig_dir, coeffs_guess, f_suffix="_ox0", cast_id_col=cast_id_col)
+    (sbe_coef0, _) = sbe43_oxy_fit(
+        all_sbe43_merged,
+        fig_dir,
+        coeffs_guess,
+        f_suffix="_ox0",
+        cast_id_col=cast_id_col,
+    )
     sbe43_dict["ox0"] = sbe_coef0
 
     # Fit each cast individually
@@ -347,7 +356,7 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
             fig_dir=fig_dir,
             sbe_coef0=sbe_coef0,
             f_suffix=f"_{ssscc}",
-            cast_id_col=cast_id_col
+            cast_id_col=cast_id_col,
         )
         # build coef dictionary
         if ssscc not in sbe43_dict.keys():  # don't overwrite NaN'd stations
@@ -369,9 +378,9 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
         btl_df.loc[btl_rows, "CTDOXY"] = _PMEL_oxy_eq(
             sbe43_dict[ssscc],
             (
-                btl_df.loc[btl_rows, 'CTDOXYVOLTS'],
-                btl_df.loc[btl_rows, 'CTDPRS'],
-                btl_df.loc[btl_rows, 'CTDTMP1'],
+                btl_df.loc[btl_rows, "CTDOXYVOLTS"],
+                btl_df.loc[btl_rows, "CTDPRS"],
+                btl_df.loc[btl_rows, "CTDTMP1"],
                 btl_df.loc[btl_rows, "dv_dt"],
                 btl_df.loc[btl_rows, "OS"],
             ),
@@ -380,9 +389,9 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
         time_df.loc[time_rows, "CTDOXY"] = _PMEL_oxy_eq(
             sbe43_dict[ssscc],
             (
-                time_df.loc[time_rows, 'CTDOXYVOLTS'],
-                time_df.loc[time_rows, 'CTDPRS'],
-                time_df.loc[time_rows, 'CTDTMP1'],
+                time_df.loc[time_rows, "CTDOXYVOLTS"],
+                time_df.loc[time_rows, "CTDPRS"],
+                time_df.loc[time_rows, "CTDTMP1"],
                 time_df.loc[time_rows, "dv_dt"],
                 time_df.loc[time_rows, "OS"],
             ),
@@ -393,10 +402,12 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
     flag_threshold = 100
     btl_df["CTDOXY_FLAG_W"] = 2
     full_flags = quality_by_percent_of_reference(btl_df["CTDOXY"], btl_df["OXYGEN"])
-    btl_df["CTDOXY_FLAG_W"] = btl_df["CTDOXY_FLAG_W"].where((btl_df["CTDOXY"] < flag_threshold) | (btl_df['OXYGEN_FLAG_W'] != 2), full_flags)
+    btl_df["CTDOXY_FLAG_W"] = btl_df["CTDOXY_FLAG_W"].where(
+        (btl_df["CTDOXY"] < flag_threshold) | (btl_df["OXYGEN_FLAG_W"] != 2), full_flags
+    )
 
     # Plot all post fit data
-    f_out = Path(fig_dir, 'sbe43_residual_all_postfit.pdf')
+    f_out = Path(fig_dir, "sbe43_residual_all_postfit.pdf")
     _intermediate_residual_plot(
         btl_df["OXYGEN"] - btl_df["CTDOXY"],
         btl_df["CTDPRS"],
@@ -405,7 +416,7 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
         f_out=f_out,
         xlim=(-10, 10),
     )
-    f_out = Path(fig_dir, 'sbe43_residual_all_postfit_flag2.pdf')
+    f_out = Path(fig_dir, "sbe43_residual_all_postfit_flag2.pdf")
     flag2 = btl_df["CTDOXY_FLAG_W"] == 2
     _intermediate_residual_plot(
         btl_df.loc[flag2, "OXYGEN"] - btl_df.loc[flag2, "CTDOXY"],
@@ -420,7 +431,7 @@ def calibrate_oxy(btl_df, time_df, fig_dir, report_dir, cal_dir, ssscc_list, cas
     sbe43_coefs = pd.DataFrame.from_dict(
         sbe43_dict, orient="index", columns=["Soc", "Voffset", "Tau20", "Tcorr", "E"]
     ).applymap(lambda x: np.format_float_scientific(x, precision=4, exp_digits=1))
-    outfile = Path(report_dir, 'sbe43_coefs.csv')
+    outfile = Path(report_dir, "sbe43_coefs.csv")
     sbe43_coefs.to_csv(outfile)
 
     return True

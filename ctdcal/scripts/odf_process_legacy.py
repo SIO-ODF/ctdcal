@@ -20,13 +20,11 @@ import logging
 
 log = logging.getLogger(__name__)
 
-SSSCC = 'data/ssscc.csv'
-SSSCC_HAS_OXY = 'data/ssscc_nobio.csv'
+SSSCC = "data/ssscc.csv"
+SSSCC_HAS_OXY = "data/ssscc_nobio.csv"
 
-parameter_names = [
-    'ssscc',
-    'ssscc_oxy'
-]
+parameter_names = ["ssscc", "ssscc_oxy"]
+
 
 def odf_process_all():
 

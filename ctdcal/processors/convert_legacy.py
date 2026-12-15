@@ -5,6 +5,7 @@ Module for legacy SBE conversion and processing.
 A module for handling SeaBird raw .HEX files, including the generation of bottle-extractions,
 downcast isolation, and SBE3/4C handling.
 """
+
 import logging
 import re
 from pathlib import Path
@@ -138,7 +139,13 @@ short_lookup = {
 }
 
 
-def hex_to_ctd(ssscc_list, rawdir=cfg.dirs["raw"], outdir=cfg.dirs["converted"], switch_tc=None, switch_cond_only=None):
+def hex_to_ctd(
+    ssscc_list,
+    rawdir=cfg.dirs["raw"],
+    outdir=cfg.dirs["converted"],
+    switch_tc=None,
+    switch_cond_only=None,
+):
     """
     Convert raw CTD data and export to .pkl files.
 
@@ -155,10 +162,10 @@ def hex_to_ctd(ssscc_list, rawdir=cfg.dirs["raw"], outdir=cfg.dirs["converted"],
     for ssscc in ssscc_list:
         validate_dir(rawdir, create=True)
         validate_dir(outdir, create=True)
-        outfile = Path(outdir, '%s.pkl' % ssscc)
+        outfile = Path(outdir, "%s.pkl" % ssscc)
         if not outfile.exists():
-            hexFile = Path(rawdir, '%s.hex' % ssscc)
-            xmlconFile = Path(rawdir, '%s.XMLCON' % ssscc)
+            hexFile = Path(rawdir, "%s.hex" % ssscc)
+            xmlconFile = Path(rawdir, "%s.XMLCON" % ssscc)
             sbeReader = sbe_rd.SBEReader.from_paths(hexFile, xmlconFile)
             converted_df = convertFromSBEReader(sbeReader, ssscc)
             # check for conductivities to switch...
@@ -173,6 +180,7 @@ def hex_to_ctd(ssscc_list, rawdir=cfg.dirs["raw"], outdir=cfg.dirs["converted"],
 
     return True
 
+
 def switch_primaries(df):
     """
     Switch the primary T and C with the secondaries.
@@ -186,13 +194,13 @@ def switch_primaries(df):
     -------
     DataFrame
     """
-    primaries = df[['CTDTMP1', 'CTDCOND1']].copy()
-    df['CTDTMP1'] = df['CTDTMP2']
-    df['CTDCOND1'] = df['CTDCOND2']
-    df['CTDTMP2'] = primaries['CTDTMP1']
-    df['CTDCOND2'] = primaries['CTDCOND1']
+    primaries = df[["CTDTMP1", "CTDCOND1"]].copy()
+    df["CTDTMP1"] = df["CTDTMP2"]
+    df["CTDCOND1"] = df["CTDCOND2"]
+    df["CTDTMP2"] = primaries["CTDTMP1"]
+    df["CTDCOND2"] = primaries["CTDCOND1"]
     # recalculate salinity from switched primaries
-    df['CTDSAL'] = gsw.SP_from_C(df['CTDCOND1'], df['CTDTMP1'], df['CTDPRS'])
+    df["CTDSAL"] = gsw.SP_from_C(df["CTDCOND1"], df["CTDTMP1"], df["CTDPRS"])
 
     return df
 
@@ -212,11 +220,11 @@ def switch_conductivities(df):
     -------
     DataFrame
     """
-    primary = df[['CTDCOND1']].copy()
-    df['CTDCOND1'] = df['CTDCOND2']
-    df['CTDCOND2'] = primary['CTDCOND1']
+    primary = df[["CTDCOND1"]].copy()
+    df["CTDCOND1"] = df["CTDCOND2"]
+    df["CTDCOND2"] = primary["CTDCOND1"]
     # recalculate salinity from switched primaries
-    df['CTDSAL'] = gsw.SP_from_C(df['CTDCOND1'], df['CTDTMP1'], df['CTDPRS'])
+    df["CTDSAL"] = gsw.SP_from_C(df["CTDCOND1"], df["CTDTMP1"], df["CTDPRS"])
 
     return df
 
@@ -315,7 +323,7 @@ def convertFromSBEReader(sbeReader, ssscc):
             ranking = 6
 
         elif sensor_id == "43":  # sbe18 pH block
-            channel_pos = ''
+            channel_pos = ""
             ranking = 7
 
         else:  # auxiliary block
@@ -354,7 +362,6 @@ def convertFromSBEReader(sbeReader, ssscc):
     converted_df = pd.DataFrame()
 
     for meta in queue_metadata:
-
         col = f"{short_lookup[meta['sensor_id']]['short_name']}{meta['channel_pos']}"
         sensor_name = short_lookup[meta["sensor_id"]]["long_name"]
         sensor_units = short_lookup[meta["sensor_id"]]["units"]
@@ -422,7 +429,7 @@ def convertFromSBEReader(sbeReader, ssscc):
 
         ### Rinko block
         elif meta["sensor_id"] == "61":
-            if re.match(r'rinko\s*[o0]2', meta["sensor_info"]["SensorName"].lower()):
+            if re.match(r"rinko\s*[o0]2", meta["sensor_info"]["SensorName"].lower()):
                 log.info("Processing Rinko O2")
                 # hysteresis correct then pass through voltage (see Uchida, 2010)
                 coefs = {"H1": 0.0065, "H2": 5000, "H3": 2000, "offset": 0}
@@ -431,7 +438,7 @@ def convertFromSBEReader(sbeReader, ssscc):
                     p_array,
                     coefs,
                 )
-            elif re.match(r'rinko\s*t', meta["sensor_info"]["SensorName"].lower()):
+            elif re.match(r"rinko\s*t", meta["sensor_info"]["SensorName"].lower()):
                 log.info("Processing Rinko T")
                 converted_df[col] = raw_df[meta["column"]]
 
@@ -449,6 +456,7 @@ def convertFromSBEReader(sbeReader, ssscc):
 
     # return the converted data as a dataframe
     return converted_df
+
 
 def to_temperature(raw, manufacturer, sensor, coefs):
     """
@@ -488,6 +496,8 @@ def to_temperature(raw, manufacturer, sensor, coefs):
             pass
         elif sensor.lower() == "concerto":
             pass
+
+
 def _trim_soak_period(df=None):
     """
     1) Find pump on/off patterns
@@ -637,5 +647,3 @@ def ctd_align(inMat=None, col=None, time=0.0):
         inMat[col] = np.concatenate((inMat[col][advnc:], tmp))
 
     return inMat
-
-

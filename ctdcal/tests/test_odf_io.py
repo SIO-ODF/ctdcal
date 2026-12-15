@@ -7,7 +7,12 @@ import numpy as np
 import pandas as pd
 
 from ctdcal.common import print_progress_bar
-from ctdcal.processors.proc_salt_odf import _salt_loader, remove_autosal_drift, _salt_exporter, process_salts
+from ctdcal.processors.proc_salt_odf import (
+    _salt_loader,
+    remove_autosal_drift,
+    _salt_exporter,
+    process_salts,
+)
 
 
 def check_type(to_check, sub_dtype):

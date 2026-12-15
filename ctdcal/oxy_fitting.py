@@ -19,9 +19,3 @@ from . import flagging as flagging
 from . import get_ctdcal_config
 from . import process_ctd as process_ctd
 from ctdcal.plotting.plot_fit import _intermediate_residual_plot
-
-
-
-
-
-

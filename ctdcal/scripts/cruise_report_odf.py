@@ -19,42 +19,42 @@ def plot_residuals(btl_df, outdir, ext=".pdf"):
 
     # set up params dict
     params = {
-            'temperature': {
-                    'param_col': ['CTDTMP1', 'CTDTMP2', 'CTDTMP2'],
-                    'ref_col': ['REFTMP', 'REFTMP', 'CTDTMP1'],
-                    'units': 'T90 C',
-                    'lim': 0.02
-            },
-            'conductivity': {
-                    'param_col': ['CTDCOND1', 'CTDCOND2', 'CTDCOND2'],
-                    'ref_col': ['BTLCOND', 'BTLCOND', 'CTDCOND1'],
-                    'units': 'mS/cm',
-                    'lim': 0.02
-            },
-            'SBE43 oxygen': {
-                    'param_col': ['CTDOXY'],
-                    'ref_col': ['OXYGEN'],
-                    'units': 'umol/kg',
-                    'lim': 10
-            },
-            'Rinko oxygen': {
-                    'param_col': ['CTDRINKO'],
-                    'ref_col': ['OXYGEN'],
-                    'units': 'umol/kg',
-                    'lim': 10
-            },
+        "temperature": {
+            "param_col": ["CTDTMP1", "CTDTMP2", "CTDTMP2"],
+            "ref_col": ["REFTMP", "REFTMP", "CTDTMP1"],
+            "units": "T90 C",
+            "lim": 0.02,
+        },
+        "conductivity": {
+            "param_col": ["CTDCOND1", "CTDCOND2", "CTDCOND2"],
+            "ref_col": ["BTLCOND", "BTLCOND", "CTDCOND1"],
+            "units": "mS/cm",
+            "lim": 0.02,
+        },
+        "SBE43 oxygen": {
+            "param_col": ["CTDOXY"],
+            "ref_col": ["OXYGEN"],
+            "units": "umol/kg",
+            "lim": 10,
+        },
+        "Rinko oxygen": {
+            "param_col": ["CTDRINKO"],
+            "ref_col": ["OXYGEN"],
+            "units": "umol/kg",
+            "lim": 10,
+        },
     }
 
     for param_name in params:
         param_dict = params[param_name]
         log.info("Generating %s residual plots" % param_name)
-        for param_col, ref_col in zip(param_dict['param_col'], param_dict['ref_col']):
+        for param_col, ref_col in zip(param_dict["param_col"], param_dict["ref_col"]):
             residual_vs_pressure(
                 btl_df[param_col],
                 btl_df[ref_col],
                 btl_df["CTDPRS"],
                 stn=btl_df["STNNBR"],
-                xlim=(-param_dict['lim'], param_dict['lim']),
+                xlim=(-param_dict["lim"], param_dict["lim"]),
                 xlabel=f"{param_name} residual ({param_dict['units']})",
                 f_out=f"{outdir}/{ref_col}-{param_col}_vs_p{ext}",
             )
@@ -63,7 +63,7 @@ def plot_residuals(btl_df, outdir, ext=".pdf"):
                 btl_df[ref_col],
                 btl_df["CTDPRS"],
                 btl_df["STNNBR"],
-                ylim=(-param_dict['lim'], param_dict['lim']),
+                ylim=(-param_dict["lim"], param_dict["lim"]),
                 ylabel=f"{param_name} residual ({param_dict['units']})",
                 f_out=f"{outdir}/{ref_col}-{param_col}_vs_stn{ext}",
             )
@@ -72,7 +72,7 @@ def plot_residuals(btl_df, outdir, ext=".pdf"):
                 btl_df[ref_col],
                 btl_df["CTDPRS"],
                 btl_df["STNNBR"],
-                ylim=(-param_dict['lim'], param_dict['lim']),
+                ylim=(-param_dict["lim"], param_dict["lim"]),
                 ylabel=f"{param_name} residual ({param_dict['units']})",
                 deep=True,
                 f_out=f"{outdir}/{ref_col}-{param_col}_vs_stn_deep{ext}",
@@ -131,13 +131,15 @@ def plot_residuals(btl_df, outdir, ext=".pdf"):
 
 def pressure_offset(infile, pgroups):
 
-    data = pd.read_csv(infile, dtype={'cast_id': str})
+    data = pd.read_csv(infile, dtype={"cast_id": str})
     for i, group in enumerate(pgroups):
         print("Pressure group %s" % i)
         print(
-                f"Average deck pressure:\n{data.loc[data['cast_id'].isin(group)].describe().loc[['min', 'max', 'mean']]}\n"
+            f"Average deck pressure:\n{data.loc[data['cast_id'].isin(group)].describe().loc[['min', 'max', 'mean']]}\n"
         )
-        print(f"Average offset:\n{data.loc[data['cast_id'].isin(group)]['pressure_start'].describe()}\n")
+        print(
+            f"Average offset:\n{data.loc[data['cast_id'].isin(group)]['pressure_start'].describe()}\n"
+        )
 
 
 def calculate_residuals(btl_df):
@@ -208,7 +210,7 @@ def cruise_report(report_dir, outdir, pgroups):
     btl_df = pd.read_csv(btl_file)
 
     plot_residuals(btl_df, outdir)
-    pressure_offset(Path(report_dir, 'ondeck_pressure.csv'), pgroups)
+    pressure_offset(Path(report_dir, "ondeck_pressure.csv"), pgroups)
     calculate_residuals(btl_df)
 
 

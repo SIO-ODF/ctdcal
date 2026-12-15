@@ -2,6 +2,7 @@
 Transforming processed bottle data into derivative forms (binned ctd bottle data,
 merged water sample data)
 """
+
 import logging
 from pathlib import Path
 
@@ -25,9 +26,9 @@ def make_btl_files(casts, raw_dir, btl_dir, cnv_dir):
     # log_dir = validate_dir(Path(log_dir))
 
     for cast_id in casts:
-        btl_file = Path(btl_dir, '%s_btl_mean.pkl' % cast_id)
+        btl_file = Path(btl_dir, "%s_btl_mean.pkl" % cast_id)
         if not btl_file.exists():
-            cnv_file = Path(cnv_dir, '%s.pkl' % cast_id)
+            cnv_file = Path(cnv_dir, "%s.pkl" % cast_id)
             cnv_df = pd.read_pickle(cnv_file)
             firing_order = get_bottle_order_from_bl_file(cast_id, raw_dir)
             bottle_df = get_bottle_data(cnv_df, firing_order)
@@ -35,8 +36,12 @@ def make_btl_files(casts, raw_dir, btl_dir, cnv_dir):
             # This feature was add so that any bottle number entries in the .bl file
             # which need to be skipped (e.g. double-fired bottles) can be manually
             # renumbered to 99.
-            mean_df = bottle_df.loc[bottle_df['btl_fire_num'] != 99].groupby('btl_fire_num', as_index=False).mean()
-            mean_df['cast_id'] = cast_id
+            mean_df = (
+                bottle_df.loc[bottle_df["btl_fire_num"] != 99]
+                .groupby("btl_fire_num", as_index=False)
+                .mean()
+            )
+            mean_df["cast_id"] = cast_id
             mean_df.to_pickle(btl_file)
     return True
 
@@ -85,22 +90,16 @@ def make_btl_mean(ssscc_list):
 
 
 def get_bottle_data(cnv, firing_order):
-    if 'btl_fire' in cnv.columns:
+    if "btl_fire" in cnv.columns:
         # find all rows associated with bottle fires
-        cnv['btl_fire_num'] = (
-            (
-                (cnv['btl_fire'])
-                & (
-                    cnv['btl_fire']
-                    != cnv['btl_fire'].shift(1)
-                )
-            )
+        cnv["btl_fire_num"] = (
+            ((cnv["btl_fire"]) & (cnv["btl_fire"] != cnv["btl_fire"].shift(1)))
             .astype(int)
             .cumsum()
         )
         # label rows according to actual firing order
-        cnv['btl_fire_num'] = firing_order.loc[cnv['btl_fire_num']].values
-        return cnv.loc[cnv['btl_fire']]
+        cnv["btl_fire_num"] = firing_order.loc[cnv["btl_fire_num"]].values
+        return cnv.loc[cnv["btl_fire"]]
     else:
         log.error("Bottle fire column not found")
         return pd.DataFrame()  # empty dataframe
@@ -115,19 +114,19 @@ def get_bottle_order_from_bl_file(cast_id, raw_dir):
 
     :return: pandas dataframe object
     """
-    f = Path(raw_dir, '%s.bl' % cast_id)
+    f = Path(raw_dir, "%s.bl" % cast_id)
     btl_fire_order = [0]
     btl_fire_num = [0]
-    with open(f, 'r') as bl:
+    with open(f, "r") as bl:
         for line in bl:
-            line = line.split(',')
+            line = line.split(",")
             try:
                 int(line[0])
             except ValueError:
                 continue
             btl_fire_order.append(int(line[0]))  # index of first bottle fired
             btl_fire_num.append(int(line[1]))  # number of first bottle fired
-    return pd.DataFrame(btl_fire_num, index=btl_fire_order, columns=['btl_fire_num'])
+    return pd.DataFrame(btl_fire_num, index=btl_fire_order, columns=["btl_fire_num"])
 
 
 def retrieveBottleDataFromFile(converted_file):
@@ -145,13 +144,17 @@ def retrieveBottleDataFromFile(converted_file):
 # TODO: move these constants to user config, or go with fixed values
 BOTTLE_FIRE_COL = "btl_fire"
 BOTTLE_FIRE_NUM_COL = "btl_fire_num"
+
+
 def retrieveBottleData(converted_df):
     """
     Retrieve the bottle data from a dataframe created from a converted file.
 
     Looks for changes in the BOTTLE_FIRE_COL column, ready to be averaged in making the CTD bottle file.
     """
-    log.warning("Use of retrieveBottleData() is deprecated. Use get_btl_data() instead.")
+    log.warning(
+        "Use of retrieveBottleData() is deprecated. Use get_btl_data() instead."
+    )
     if BOTTLE_FIRE_COL in converted_df.columns:
         converted_df[BOTTLE_FIRE_NUM_COL] = (
             (
@@ -251,50 +254,52 @@ def _load_salt_data(salt_file, index_name="SAMPNO"):
     return salt_data
 
 
-def get_bottom_bottle_data(
-        btl_data,
-        report_dir,
-        cols=None,
-        export=False
-):
+def get_bottom_bottle_data(btl_data, report_dir, cols=None, export=False):
     if cols is None:
-        cols = {'cast_id': 'SSSCC', 'date': 'DATE', 'time': 'TIME', 'lat': 'LATITUDE', 'lon': 'LONGITUDE'}
+        cols = {
+            "cast_id": "SSSCC",
+            "date": "DATE",
+            "time": "TIME",
+            "lat": "LATITUDE",
+            "lon": "LONGITUDE",
+        }
     # datetime_col = "nmea_datetime"
     # ## 2025-04-23 doing that clobbers casts without nmea datetime
     datetime_col = "scan_datetime"
     # TODO: make this determination cast-by-cast because maybe this wasn't enabled the whole time ; )
     if datetime_col not in btl_data.columns:
-        log.debug(
-                f"'{datetime_col}' not found in DataFrame - using 'scan_datetime'"
-        )
+        log.debug(f"'{datetime_col}' not found in DataFrame - using 'scan_datetime'")
         datetime_col = "scan_datetime"
 
     # filter bottom bottle data
-    bottom_bottles = btl_data.groupby('cast_id', as_index=False)[[datetime_col, 'GPSLAT', 'GPSLON']].first()
+    bottom_bottles = btl_data.groupby("cast_id", as_index=False)[
+        [datetime_col, "GPSLAT", "GPSLON"]
+    ].first()
 
     # convert timestamps
-    bottom_bottles[datetime_col] = pd.to_datetime(bottom_bottles[datetime_col], unit="s")
-    bottom_bottles[cols['date']] = bottom_bottles[datetime_col].dt.strftime("%Y%m%d")
-    bottom_bottles[cols['time']] = bottom_bottles[datetime_col].dt.strftime("%H%M")
+    bottom_bottles[datetime_col] = pd.to_datetime(
+        bottom_bottles[datetime_col], unit="s"
+    )
+    bottom_bottles[cols["date"]] = bottom_bottles[datetime_col].dt.strftime("%Y%m%d")
+    bottom_bottles[cols["time"]] = bottom_bottles[datetime_col].dt.strftime("%H%M")
 
     # rename to user cols
     bottom_bottles.rename(
-            columns={'cast_id': cols['cast_id'],
-                     'GPSLAT': cols['lat'],
-                     'GPSLON': cols['lon'],
-                     },
-            inplace=True,
+        columns={
+            "cast_id": cols["cast_id"],
+            "GPSLAT": cols["lat"],
+            "GPSLON": cols["lon"],
+        },
+        inplace=True,
     )
     bottom_bottles.drop(columns=datetime_col, inplace=True)
 
     # export bottom bottle time/lat/lon info
     if export is True:
-        bottom_bottle_file = Path(report_dir, 'bottom_bottle_details.csv')
+        bottom_bottle_file = Path(report_dir, "bottom_bottle_details.csv")
         bottom_bottles.to_csv(bottom_bottle_file, header=True, index=False)
 
     return bottom_bottles
-
-
 
 
 def _add_btl_bottom_data(df, cast, lat_col="LATITUDE", lon_col="LONGITUDE", decimals=4):
@@ -338,7 +343,7 @@ def load_btl_all(casts, btl_dir, reft_dir, salt_dir, oxy_dir):
         ### load REFT data
         reft_file = Path(reft_dir, "%s_reft.csv" % cast_id)
         try:
-            reft_data = pd.read_csv(reft_file, dtype={'cast_id': str}, na_values='NaN')
+            reft_data = pd.read_csv(reft_file, dtype={"cast_id": str}, na_values="NaN")
             if len(reft_data) > 36:
                 log.error(f"len(reft_data) > 36 for {cast_id}, check reftmp file")
         except FileNotFoundError:
@@ -358,7 +363,7 @@ def load_btl_all(casts, btl_dir, reft_dir, salt_dir, oxy_dir):
         ### load REFC data
         refc_file = Path(salt_dir, "%s_salts.csv" % cast_id)
         try:
-            refc_data = pd.read_csv(refc_file, dtype={'cast_id': str}, na_values='NaN')
+            refc_data = pd.read_csv(refc_file, dtype={"cast_id": str}, na_values="NaN")
             if len(refc_data) > 36:
                 log.error(f"len(refc_data) > 36 for {cast_id}, check autosal file")
         except FileNotFoundError:
@@ -380,9 +385,11 @@ def load_btl_all(casts, btl_dir, reft_dir, salt_dir, oxy_dir):
         refc_data_all = pd.concat([refc_data_all, refc_data], axis=0, sort=False)
 
         ### load OXY data
-        oxy_file = Path(oxy_dir, '%s_oxy.csv' % cast_id)
+        oxy_file = Path(oxy_dir, "%s_oxy.csv" % cast_id)
         try:
-            oxy_data = pd.read_csv(oxy_file, dtype={'cast_id': str, 'FLASKNO': str}, na_values='NaN')
+            oxy_data = pd.read_csv(
+                oxy_file, dtype={"cast_id": str, "FLASKNO": str}, na_values="NaN"
+            )
             if len(oxy_data) > 36:
                 log.error(f"len(oxy_data) > 36 for {cast_id}, check oxygen file")
         except FileNotFoundError:
@@ -417,9 +424,15 @@ def load_btl_all(casts, btl_dir, reft_dir, salt_dir, oxy_dir):
 
     ### build up dataframe
     # Horizontally concat DFs to have all data in one DF
-    btl_data_all = pd.merge(btl_data_all, reft_data_all, on=['cast_id', 'btl_fire_num'], how='left')
-    btl_data_all = pd.merge(btl_data_all, refc_data_all, on=['cast_id', 'btl_fire_num'], how='left')
-    btl_data_all = pd.merge(btl_data_all, oxy_data_all, on=['cast_id', 'btl_fire_num'], how='left')
+    btl_data_all = pd.merge(
+        btl_data_all, reft_data_all, on=["cast_id", "btl_fire_num"], how="left"
+    )
+    btl_data_all = pd.merge(
+        btl_data_all, refc_data_all, on=["cast_id", "btl_fire_num"], how="left"
+    )
+    btl_data_all = pd.merge(
+        btl_data_all, oxy_data_all, on=["cast_id", "btl_fire_num"], how="left"
+    )
 
     return btl_data_all
 
@@ -442,7 +455,9 @@ def load_all_btl_files(ssscc_list, cols=None):
         Merged dataframe containing all loaded data
 
     """
-    log.warning("Use of load_all_btl_files() is deprecated. Use load_btl_all() instead.")
+    log.warning(
+        "Use of load_all_btl_files() is deprecated. Use load_btl_all() instead."
+    )
     df_data_all = pd.DataFrame()
 
     for ssscc in ssscc_list:

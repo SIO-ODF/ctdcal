@@ -12,6 +12,7 @@ of casts, with the default .cap file extension.
 Can alternatively be called from the command line to parse files individually.
 usage: parse_sbe35.py [-h] -cf CAST_FILE -sc CAST_NAME [-o OUTDIR] infile
 """
+
 import argparse
 import logging
 import os
@@ -25,16 +26,16 @@ from ctdcal.common import validate_dir
 
 # Constants
 PATTERN = (  # Pattern to match a valid line
-    r'\s*([0-9]+)' +                           # line number
-    r'\s+([0-9]+\s[A-Z][a-z]{2}\s[0-9]{4}' +   # date
-    r'\s+[0-9]{2}:[0-9]{2}:[0-9]{2})' +        # time
-    r'\sbn\s=\s+([0-9]+)' +                    # bottle number
-    r'\sdiff\s=\s+([0-9]+)' +                  # diff (unused)
-    r'\sval\s=\s+([0-9]{6}\.[0-9]{1})' +       # val (unused)
-    r'\st90\s=\s*([+-]?[0-9]+\.[0-9]+)'        # temperature (t90)
+    r"\s*([0-9]+)"  # line number
+    + r"\s+([0-9]+\s[A-Z][a-z]{2}\s[0-9]{4}"  # date
+    + r"\s+[0-9]{2}:[0-9]{2}:[0-9]{2})"  # time
+    + r"\sbn\s=\s+([0-9]+)"  # bottle number
+    + r"\sdiff\s=\s+([0-9]+)"  # diff (unused)
+    + r"\sval\s=\s+([0-9]{6}\.[0-9]{1})"  # val (unused)
+    + r"\st90\s=\s*([+-]?[0-9]+\.[0-9]+)"  # temperature (t90)
 )
-NEWLINE = r'(?:\r\n|\n)?'
-TIMEDELTA = 30                 # Max time between bottles of same cast in minutes
+NEWLINE = r"(?:\r\n|\n)?"
+TIMEDELTA = 30  # Max time between bottles of same cast in minutes
 LINELEN = 79
 
 
@@ -42,6 +43,7 @@ class Cast:
     """
     Parse and export individual casts from a raw sensor dump.
     """
+
     def __init__(self, cast_name):
         self.cast_name = cast_name
         self.sample_buffer = []
@@ -70,17 +72,17 @@ class Cast:
         Write the sample buffer to a text file and name it according to the
         cast name.
         """
-        fname = Path(outdir, '%s.csv' % self.cast_name)
-        with open(fname, 'w') as outfile:
+        fname = Path(outdir, "%s.csv" % self.cast_name)
+        with open(fname, "w") as outfile:
             for line in self.sample_buffer:
-                outfile.write(','.join(line))
-                outfile.write('\n')
+                outfile.write(",".join(line))
+                outfile.write("\n")
         return True
 
 
 def timestamp_from_line(line):
     # line = line.split()
-    return dt.strptime(line[1], '%d %b %Y %H:%M:%S')
+    return dt.strptime(line[1], "%d %b %Y %H:%M:%S")
 
 
 def parse_lines(lines, pattern):
@@ -103,7 +105,7 @@ def parse_sbe35(casts, indir, outdir):
     """
     Searches indir for SBE35 data capture files, parses valid data lines by cast and
     exports as csv.
-    
+
     Parameters
     ----------
     casts : list[str]
@@ -121,11 +123,11 @@ def parse_sbe35(casts, indir, outdir):
     raw_files = tuple(Path(indir).glob("*.cap"))
     infile_list = [f.stem for f in raw_files]
     if len(infile_list) < 1:
-        raise FileNotFoundError('No SBE35 raw data files found in %s.' % indir)
+        raise FileNotFoundError("No SBE35 raw data files found in %s." % indir)
 
     for i, infile in enumerate(raw_files):
         # parse filenames for starting and ending casts
-        bounds = infile_list[i].split('-')
+        bounds = infile_list[i].split("-")
         try:
             starting_cast = casts.index(bounds[0])
         except ValueError:
@@ -137,10 +139,10 @@ def parse_sbe35(casts, indir, outdir):
             # more reft casts in file than raw casts
             ending_cast = casts.index(casts[-1])
 
-        infile_casts = casts[starting_cast:ending_cast + 1]
+        infile_casts = casts[starting_cast : ending_cast + 1]
 
-        with open(infile, 'rb') as f:
-            lines = [line.decode(errors='ignore') for line in f.readlines()]
+        with open(infile, "rb") as f:
+            lines = [line.decode(errors="ignore") for line in f.readlines()]
         pattern = re.compile(PATTERN + NEWLINE, re.DOTALL)
         lines = parse_lines(lines, pattern)
 
@@ -155,18 +157,36 @@ def parse_sbe35(casts, indir, outdir):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="""Splits the log file from
-                                     an SBE35 into individual cast files.""")
-    parser.add_argument('-cf', '--castfile', dest='cast_file', type=str,
-                        help="""file containing the list of cast ids
-                                (ssscc file)""", required=True)
-    parser.add_argument('-sc', '--starting', dest='cast_name', type=str,
-                        help='starting cast name', required=True)
-    parser.add_argument('-o', '--outdir', dest='outdir', type=str,
-                        default='split',
-                        help='directory to save output files (default: ./split)')
-    parser.add_argument('infile', type=str,
-                        help='source file')
+    parser = argparse.ArgumentParser(
+        description="""Splits the log file from
+                                     an SBE35 into individual cast files."""
+    )
+    parser.add_argument(
+        "-cf",
+        "--castfile",
+        dest="cast_file",
+        type=str,
+        help="""file containing the list of cast ids
+                                (ssscc file)""",
+        required=True,
+    )
+    parser.add_argument(
+        "-sc",
+        "--starting",
+        dest="cast_name",
+        type=str,
+        help="starting cast name",
+        required=True,
+    )
+    parser.add_argument(
+        "-o",
+        "--outdir",
+        dest="outdir",
+        type=str,
+        default="split",
+        help="directory to save output files (default: ./split)",
+    )
+    parser.add_argument("infile", type=str, help="source file")
 
     args = parser.parse_args()
 
@@ -176,10 +196,10 @@ def main():
     cast_name = args.cast_name
 
     # parse cast file into a list of cast ids...
-    with open(cast_file, 'r') as f:
+    with open(cast_file, "r") as f:
         lines = f.readlines()
         casts = [c.strip() for c in lines]
-        casts = casts[casts.index(cast_name):]
+        casts = casts[casts.index(cast_name) :]
 
     # Test for output directory...
     validate_dir(outdir, create=True)
@@ -187,8 +207,8 @@ def main():
     # Read in input file. Sometimes serial line noise is recorded as
     # non-ascii characters in the file, so we'll open the file in binary
     # mode just in case...
-    with open(infile, 'rb') as f:
-        lines = [line.decode(errors='ignore') for line in f.readlines()]
+    with open(infile, "rb") as f:
+        lines = [line.decode(errors="ignore") for line in f.readlines()]
     pattern = re.compile(PATTERN + NEWLINE, re.DOTALL)
     lines = parse_lines(lines, pattern)
 
@@ -202,5 +222,5 @@ def main():
             break
 
 
-if __name__ == '__main__':
+if __name__ == "__main__":
     main()

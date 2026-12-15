@@ -21,7 +21,12 @@ from bokeh.models import (
 from bokeh.plotting import figure
 
 from ctdcal import get_ctdcal_config
-from ctdcal.common import load_user_config, validate_file, load_exchange_ctd, load_exchange_btl
+from ctdcal.common import (
+    load_user_config,
+    validate_file,
+    load_exchange_ctd,
+    load_exchange_btl,
+)
 from ctdcal.fitting.fit_common import df_node_to_BottleFlags, get_node, save_node
 
 cfg = get_ctdcal_config()
@@ -237,7 +242,9 @@ upcast_sal.nonselection_glyph.fill_alpha = 1  # makes CTDSAL *not* change on sel
 threshes = {
     "CTDSAL": np.array([0.002, 0.005, 0.010, 0.020]),
     "CTDTMP": np.array([0.002, 0.005, 0.010, 0.020]),
-    "CTDOXY": np.array([0.625, 1.250, 2.500, 5.000]),   #   Not advised to follow this - biology happens
+    "CTDOXY": np.array(
+        [0.625, 1.250, 2.500, 5.000]
+    ),  #   Not advised to follow this - biology happens
 }
 
 #   Residuals plot
@@ -569,9 +576,7 @@ data_table_changed = DataTable(
     sortable=False,
 )
 data_table_title = Div(text="""<b>All Station Data:</b>""", width=200, height=15)
-data_table_changed_title = Div(
-    text="""<b>Flagged Data:</b>""", width=200, height=15
-)
+data_table_changed_title = Div(text="""<b>Flagged Data:</b>""", width=200, height=15)
 
 controls = column(
     parameter,

@@ -19,7 +19,9 @@ def test_multivariate_fit(xN, yN):
     )
 
     # check that coefs are named properly
-    fit = fit_common.multivariate_fit(data, (data, xN), (data, yN), coef_names=coef_names)
+    fit = fit_common.multivariate_fit(
+        data, (data, xN), (data, yN), coef_names=coef_names
+    )
     assert all(coef in fit.keys() for coef in x_coefs + y_coefs)
     assert "c0" in fit.keys()
 
@@ -40,27 +42,30 @@ def test_apply_polyfit():
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (1, 0)), y + 1)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0, 1)), y + y)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0, 0.5)), y + 0.5 * y)
-    np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0, 0, 1)), y + y ** 2)
+    np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0, 0, 1)), y + y**2)
 
     # check correction is applied correctly (with dependent variables)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0,), (y, (0,))), y)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0,), (y, (1,))), y + y)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0,), (y, (1.0,))), y + y)
     np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0.0,), (y, (1,))), y + y)
-    np.testing.assert_array_equal(fit_common.apply_polyfit(y, (0.0,), (y, (1.0,))), y + y)
     np.testing.assert_array_equal(
-        fit_common.apply_polyfit(y, (0,), (y, (0, 1))), y + y ** 2
+        fit_common.apply_polyfit(y, (0.0,), (y, (1.0,))), y + y
+    )
+    np.testing.assert_array_equal(
+        fit_common.apply_polyfit(y, (0,), (y, (0, 1))), y + y**2
     )
 
     # check error if input is not tuple
     with pytest.raises(TypeError):
         fit_common.apply_polyfit(y, (0,), [y, (0,)])
 
+
 def test_generate_yaml(tmp_path):
     fname = str(tmp_path) + "filename.yaml"
     generate_yaml("filename.yaml", str(tmp_path))
-    with open(fname, 'r') as f:
+    with open(fname, "r") as f:
         generated_data = yaml.safe_load(f)
 
-    assert generated_data['t2']['ssscc_t1']['T_order'] == 0
-    assert generated_data['c1']['ssscc_c1']['zRange'] == '1000:6000'
+    assert generated_data["t2"]["ssscc_t1"]["T_order"] == 0
+    assert generated_data["c1"]["ssscc_c1"]["zRange"] == "1000:6000"

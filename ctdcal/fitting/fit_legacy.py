@@ -9,10 +9,20 @@ import yaml
 
 from ctdcal import get_ctdcal_config
 from ctdcal.common import get_ssscc_list
-from ctdcal.fitting.fit_common import multivariate_fit, apply_polyfit, get_node, NodeNotFoundError
+from ctdcal.fitting.fit_common import (
+    multivariate_fit,
+    apply_polyfit,
+    get_node,
+    NodeNotFoundError,
+)
 from ctdcal.fitting.fit_ctd import _prepare_fit_data
 from ctdcal.fitting.fit_oxy import calculate_weights, PMEL_oxy_weighted_residual
-from ctdcal.flagging.flag_common import _flag_btl_data, nan_values, by_residual, by_percent_diff
+from ctdcal.flagging.flag_common import (
+    _flag_btl_data,
+    nan_values,
+    by_residual,
+    by_percent_diff,
+)
 from ctdcal.plotting.plot_fit import _intermediate_residual_plot
 from ctdcal.processors.functions_oxy import oxy_ml_to_umolkg, calculate_dV_dt
 from ctdcal.processors.proc_oxy_ctd import _get_sbe_coef, _PMEL_oxy_eq
@@ -26,7 +36,9 @@ def load_fit_yaml(fname=f"{cfg.dirs['logs']}fit_coefs.yaml", to_object=False):
     """Load polynomial fit order information from .yaml file."""
 
     if not Path(fname).exists():
-        log.warning("Warning: Coefficients fit order YAML does not exist. Generating from scratch...")
+        log.warning(
+            "Warning: Coefficients fit order YAML does not exist. Generating from scratch..."
+        )
         generate_yaml()
 
     with open(fname, "r") as f:
@@ -38,45 +50,33 @@ def load_fit_yaml(fname=f"{cfg.dirs['logs']}fit_coefs.yaml", to_object=False):
         return ymlfile
 
 
-def generate_yaml(fname="fit_coefs.yaml", outdir=cfg.dirs['logs']):
+def generate_yaml(fname="fit_coefs.yaml", outdir=cfg.dirs["logs"]):
     """
     Create a default coeff. yaml file.
     """
     data = {
-        't1': {
-            'ssscc_t1': {
-                'P_order': 1,
-                'T_order': 0,
-                'zRange': "1000:6000"
+        "t1": {"ssscc_t1": {"P_order": 1, "T_order": 0, "zRange": "1000:6000"}},
+        "c1": {
+            "ssscc_c1": {
+                "P_order": 1,
+                "T_order": 0,
+                "C_order": 0,
+                "zRange": "1000:6000",
             }
         },
-        'c1': {
-            'ssscc_c1': {
-                'P_order': 1,
-                'T_order': 0,
-                'C_order': 0,
-                'zRange': "1000:6000"
+        "t2": {"ssscc_t1": {"P_order": 1, "T_order": 0, "zRange": "1000:6000"}},
+        "c2": {
+            "ssscc_c1": {
+                "P_order": 1,
+                "T_order": 0,
+                "C_order": 0,
+                "zRange": "1000:6000",
             }
         },
-        't2': {
-            'ssscc_t1': {
-                'P_order': 1,
-                'T_order': 0,
-                'zRange': "1000:6000"
-            }
-        },
-        'c2': {
-            'ssscc_c1': {
-                'P_order': 1,
-                'T_order': 0,
-                'C_order': 0,
-                'zRange': "1000:6000"
-            }
-        }
     }
 
     # Write the data to a YAML file
-    with open(outdir + fname, 'w') as file:
+    with open(outdir + fname, "w") as file:
         yaml.dump(data, file, default_flow_style=False)
 
 
@@ -84,6 +84,7 @@ def write_fit_yaml():
     """For future use with automated fitting routine(s).
     i.e., iterate to find best fit parameters, save to file"""
     pass
+
 
 def calibrate_temp(btl_df, time_df):
     """
@@ -100,7 +101,9 @@ def calibrate_temp(btl_df, time_df):
     --------
 
     """
-    log.warning("Use of fit_legacy.calibrate_temp() is deprecated. Use fit_ctd.calibrate_temperature() instead.")
+    log.warning(
+        "Use of fit_legacy.calibrate_temp() is deprecated. Use fit_ctd.calibrate_temperature() instead."
+    )
     ssscc_subsets = sorted(Path(cfg.dirs["ssscc"]).glob("ssscc_t*.csv"))
     if not ssscc_subsets:  # if no t-segments exists, write one from full list
         log.debug(
@@ -221,6 +224,7 @@ def calibrate_temp(btl_df, time_df):
 
     return True
 
+
 def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
     """
     Least-squares fit CTD conductivity data against bottle salts.
@@ -240,7 +244,9 @@ def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
     --------
 
     """
-    log.warning("Use of fit_legacy.calibrate_cond() is deprecated. Use fit_ctd.calibrate_conductivity() instead.")
+    log.warning(
+        "Use of fit_legacy.calibrate_cond() is deprecated. Use fit_ctd.calibrate_conductivity() instead."
+    )
     # log.info("Calibrating conductivity")
     # # calculate BTLCOND values from autosal data
     # btl_df[cfg.column["refC"]] = CR_to_cond(
@@ -251,13 +257,15 @@ def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
     # )
 
     # merge in handcoded salt flags
-    flag_file = Path(user_cfg.datadir, 'flag', user_cfg.bottleflags_man)
+    flag_file = Path(user_cfg.datadir, "flag", user_cfg.bottleflags_man)
     salt_flags_manual = None
     if flag_file.exists():
         try:
             salt_flags_manual = get_node(flag_file, ref_node)
         except NodeNotFoundError:
-            log.info("No previously flagged values for %s found in flag file." % ref_node)
+            log.info(
+                "No previously flagged values for %s found in flag file." % ref_node
+            )
     else:
         log.info("No pre-existing flag file found.")
 
@@ -265,9 +273,15 @@ def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
         log.info("Merging previously flagged values for %s." % ref_node)
         salt_flags_manual_df = pd.DataFrame.from_dict(salt_flags_manual)
         salt_flags_manual_df = salt_flags_manual_df.rename(
-            columns={"cast_id": "SSSCC", "bottle_num": "btl_fire_num", "value": "SALNTY_FLAG_W"}
+            columns={
+                "cast_id": "SSSCC",
+                "bottle_num": "btl_fire_num",
+                "value": "SALNTY_FLAG_W",
+            }
         ).drop(columns=["notes"])
-        btl_df = btl_df.merge(salt_flags_manual_df, on=["SSSCC", "btl_fire_num"], how="left")
+        btl_df = btl_df.merge(
+            salt_flags_manual_df, on=["SSSCC", "btl_fire_num"], how="left"
+        )
         btl_df["SALNTY_FLAG_W"] = nan_values(
             btl_df["SALNTY"], old_flags=btl_df["SALNTY_FLAG_W"]
         )
@@ -419,6 +433,7 @@ def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
 
     return btl_df, time_df
 
+
 def prepare_oxy(btl_df, time_df, ssscc_list, user_cfg, ref_node):
     """
     Calculate oxygen-related variables needed for calibration:
@@ -441,7 +456,9 @@ def prepare_oxy(btl_df, time_df, ssscc_list, user_cfg, ref_node):
     -------
 
     """
-    log.warning("Use of fit_legacy.prepare_oxy() is deprecated. Use proc_oxy_ctd.prepare_oxy() instead.")
+    log.warning(
+        "Use of fit_legacy.prepare_oxy() is deprecated. Use proc_oxy_ctd.prepare_oxy() instead."
+    )
     # Calculate SA and CT
     btl_df["SA"] = gsw.SA_from_SP(
         btl_df[cfg.column["sal"]],
@@ -535,6 +552,7 @@ def prepare_oxy(btl_df, time_df, ssscc_list, user_cfg, ref_node):
 ## Oxygen fitting from legacy fit_oxy.py
 ##
 
+
 def sbe43_oxy_fit(merged_df, sbe_coef0=None, f_suffix=None):
     """
     Fit weighted oxygen data following match_sigmas with the option for initial coefficients.
@@ -576,7 +594,6 @@ def sbe43_oxy_fit(merged_df, sbe_coef0=None, f_suffix=None):
     merged_df = merged_df[np.abs(merged_df["residual"]) <= cutoff].copy()
 
     while not thrown_values.empty:  # runs as long as there are thrown_values
-
         p0 = tuple(cfw_coefs)  # initialize coefficients with previous results
         weights = calculate_weights(merged_df["CTDPRS"])
         fit_data = tuple(merged_df[v] for v in fit_vars)  # merged_df changes each loop
@@ -656,7 +673,6 @@ def match_sigmas(
 
     # calculate sigma referenced to multiple depths
     for idx, p_ref in enumerate([0, 1000, 2000, 3000, 4000, 5000, 6000]):
-
         # pandas 1.2.1 ufunc issue workaround
         btl_inputs = np.broadcast_arrays(
             btl_data["SA"], btl_data["CTDTMP"], btl_data["CTDPRS"], p_ref

@@ -1,6 +1,7 @@
 """
 Oxygen functions for processing sensor data, unit conversions and derived variables.
 """
+
 from collections import namedtuple
 
 import gsw
@@ -348,8 +349,7 @@ def salinity_correction(DO_c, T, S):
 
     # correction equation
     DO_sc = DO_c * np.exp(
-        S * (B0 + (B1 * T_scaled) + (B2 * T_scaled ** 2) + (B3 * T_scaled ** 3))
-        + C0 * S ** 2
+        S * (B0 + (B1 * T_scaled) + (B2 * T_scaled**2) + (B3 * T_scaled**3)) + C0 * S**2
     )
 
     return DO_sc
@@ -371,9 +371,9 @@ def _Uchida_DO_eq(coefs, inputs):
     c0, c1, c2, d0, d1, d2, cp = coefs
     V_r, P, T, S, o2_sol = inputs
 
-    K_sv = c0 + (c1 * T) + (c2 * T ** 2)  # Stern-Volmer constant (Tengberg et al. 2006)
-    V0 = (1 + d0 * T)  # voltage at zero oxygen (Uchida 2010, eq. 10)
-    Vc = (d1 + d2 * V_r)  # raw voltage (Uchida 2010, eq. 10)
+    K_sv = c0 + (c1 * T) + (c2 * T**2)  # Stern-Volmer constant (Tengberg et al. 2006)
+    V0 = 1 + d0 * T  # voltage at zero oxygen (Uchida 2010, eq. 10)
+    Vc = d1 + d2 * V_r  # raw voltage (Uchida 2010, eq. 10)
     o2_sat = ((V0 / Vc) - 1) / K_sv  # oxygen saturation [%] (Uchida 2010, eq. 6)
 
     DO = o2_sat * o2_sol  # dissolved oxygen concentration
@@ -395,12 +395,12 @@ def oxy_weighted_residual(coefs, weights, inputs, refoxy, L_norm=2):
 
     residuals = np.sum(
         (weights * (refoxy - _Uchida_DO_eq(coefs, inputs)) ** 2)
-    ) / np.sum(weights ** 2)
+    ) / np.sum(weights**2)
 
     return residuals
 
 
-def rinko_temperature(v, tmp_cal:RinkoTMPCal):
+def rinko_temperature(v, tmp_cal: RinkoTMPCal):
     """
     Calculate rinko temperature from voltage and calibration coeffieicnets.
     """
@@ -408,41 +408,45 @@ def rinko_temperature(v, tmp_cal:RinkoTMPCal):
         raise ValueError("tmp_cal must be of type RinkoTMPCal")
 
     A, B, C, D = tmp_cal
-    return A + B*v + C*v**2 + D*v**3
+    return A + B * v + C * v**2 + D * v**3
 
-def rinko_pprime_aro_cav(v, t, o2_cal:RinkoO2Cal):
+
+def rinko_pprime_aro_cav(v, t, o2_cal: RinkoO2Cal):
     """
     Calculates Rinko P' of the equation P = G + H * P'
     where P is DO physical value IN PERCENT [%]
     """
     A, B, C, D, E, F, G, H = o2_cal
 
-    term_1_denominator = 1 + D*(t-25) + F*(t-25)**2
-    term_1 = A/term_1_denominator
+    term_1_denominator = 1 + D * (t - 25) + F * (t - 25) ** 2
+    term_1 = A / term_1_denominator
 
-    term_2_denominator = v * (1 + D*(t-25) + F*(t-25)**2) + C
-    term_2 = B/term_2_denominator
+    term_2_denominator = v * (1 + D * (t - 25) + F * (t - 25) ** 2) + C
+    term_2 = B / term_2_denominator
 
     return term_1 + term_2
 
-def rinko_saturation(pprime, o2_cal:RinkoO2Cal):
+
+def rinko_saturation(pprime, o2_cal: RinkoO2Cal):
     """
-        Calculates Rinko P of the equation P = G + H * P'
-        where P is DO physical value IN PERCENT [%]
+    Calculates Rinko P of the equation P = G + H * P'
+    where P is DO physical value IN PERCENT [%]
     """
 
     A, B, C, D, E, F, G, H = o2_cal
 
     return G + H * pprime
 
-def rinko_correct_for_pressure(p, d, o2_cal:RinkoO2Cal):
+
+def rinko_correct_for_pressure(p, d, o2_cal: RinkoO2Cal):
     """Note that the pressure term, d, must be in MPa
 
     1 decibar = 0.01 Mpa
     """
     A, B, C, D, E, F, G, H = o2_cal
 
-    return p*(1 + E*d)
+    return p * (1 + E * d)
+
 
 #   20240612 AJM commenting out method, possibly redundant
 # def rinko_saturation(df, film="B", model="ARO-CAV", **kwargs):
@@ -451,23 +455,24 @@ def rinko_correct_for_pressure(p, d, o2_cal:RinkoO2Cal):
 #     """
 #     pass
 
-def rinko_oxy_eq(press, temp, oxyvo, os, o2_cal:RinkoO2Cal):
+
+def rinko_oxy_eq(press, temp, oxyvo, os, o2_cal: RinkoO2Cal):
     """
     Derive corrected RINKO dissolved oxygen.
     """
-    #Calculate pprime
+    # Calculate pprime
 
-    pprime = rinko_pprime_aro_cav(oxyvo,temp,o2_cal)
+    pprime = rinko_pprime_aro_cav(oxyvo, temp, o2_cal)
 
     # Calculate P (DO physical value in %)
 
-    #p = rinko_saturation(pprime, o2_cal)
+    # p = rinko_saturation(pprime, o2_cal)
 
     # Correct for pressure * d is pressure in Mpa *
 
     d = press * 0.01
 
-    p_corr = rinko_correct_for_pressure(pprime,d,o2_cal)
+    p_corr = rinko_correct_for_pressure(pprime, d, o2_cal)
 
     # Divide by 100 to get percents in the form of 0.xx
 
@@ -478,6 +483,7 @@ def rinko_oxy_eq(press, temp, oxyvo, os, o2_cal:RinkoO2Cal):
     DO = p_corr * os
 
     return DO
+
 
 def rinko_curve_fit_eq(X, a, b, c, d, e, f, g, h):
     """
@@ -488,19 +494,19 @@ def rinko_curve_fit_eq(X, a, b, c, d, e, f, g, h):
     press, temp, oxyvo, os = X
     o2_cal = RinkoO2Cal(a, b, c, d, e, f, g, h)
 
-    #Calculate pprime
+    # Calculate pprime
 
-    pprime = rinko_pprime_aro_cav(oxyvo,temp,o2_cal)
+    pprime = rinko_pprime_aro_cav(oxyvo, temp, o2_cal)
 
     # Calculate P (DO physical value in %)
 
-    #p = rinko_saturation(pprime, o2_cal)
+    # p = rinko_saturation(pprime, o2_cal)
 
     # Correct for pressure * d is pressure in Mpa *
 
     d = press * 0.01
 
-    p_corr = rinko_correct_for_pressure(pprime,d,o2_cal)
+    p_corr = rinko_correct_for_pressure(pprime, d, o2_cal)
 
     # Divide by 100 to get percents in the form of 0.xx
 
@@ -511,4 +517,3 @@ def rinko_curve_fit_eq(X, a, b, c, d, e, f, g, h):
     DO = p_corr * os
 
     return DO
-

@@ -2,6 +2,7 @@
 Auxiliary sensor functions to convert data from original to engineering units,
 engineering to science units, and to produce derived variables.
 """
+
 import logging
 
 import numpy as np
@@ -115,7 +116,7 @@ def wetlabs_eco_fl(volts, coefs, decimals=4):
         chl = coefs["ScaleFactor"] * (volts - coefs["Vblank"])
     else:
         log.warning(
-                "No dark cast coefficient ('DarkOutput' or 'Vblank'), returning voltage."
+            "No dark cast coefficient ('DarkOutput' or 'Vblank'), returning voltage."
         )
         chl = volts
 
