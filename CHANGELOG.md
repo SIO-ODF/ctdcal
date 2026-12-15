@@ -1,6 +1,23 @@
 # Change Log
 This project adheres to [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+### Changed
+* ctdcal requires Python 3.13 or newer (previously 3.11)
+    * including GH actions and Read the Docs actions
+* Updated for numpy 2 (`numpy>=2.1`) and pandas 2 (`pandas>=2.2,<3`)
+* Package metadata, dependencies and tool settings consolidated into `pyproject.toml`; optional dependency groups are `tests`, `docs`, `qc`, `dev` and `complete`
+* `ruff` replaces `black`, `flake8` and `isort` for linting and formatting, including in the pre-commit hooks. the codebase has been reformatted with `ruff format`
+
+### Fixed
+* Syntax error in the `cstar_ug/l` entry of `tools/header_lookup.py`
+* Updated badges in README.md
+
+### Removed
+* `setup.cfg`, `setup.py`, `MANIFEST.in` and `environment.yml` (replaced by `pyproject.toml`)
+* `RELEASE.md` (release instructions moved to CONTRIBUTING.md)
+
 ## v0.1.5b (2022-09-11)
 
 ### Added
