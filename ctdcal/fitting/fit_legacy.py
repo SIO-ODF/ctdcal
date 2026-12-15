@@ -214,7 +214,7 @@ def calibrate_temp(btl_df, time_df):
         T_flag.sort_index().to_csv(f"{cfg.dirs['logs']}qual_flag_{tN}.csv", index=False)
 
         # export temp fit params (formated to 5 sig figs, scientific notation)
-        T_fit_coefs[coef_names] = T_fit_coefs[coef_names].applymap(
+        T_fit_coefs[coef_names] = T_fit_coefs[coef_names].map(
             lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
         )
         T_fit_coefs.to_csv(cfg.dirs["logs"] + f"fit_coef_{tN}.csv", index=False)
@@ -401,7 +401,7 @@ def calibrate_cond(btl_df, time_df, user_cfg, ref_node):
         C_flag.sort_index().to_csv(f"{cfg.dirs['logs']}qual_flag_{cN}.csv", index=False)
 
         # export cond fit params
-        C_fit_coefs[coef_names] = C_fit_coefs[coef_names].applymap(
+        C_fit_coefs[coef_names] = C_fit_coefs[coef_names].map(
             lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
         )
         C_fit_coefs.to_csv(cfg.dirs["logs"] + f"fit_coef_{cN}.csv", index=False)
@@ -877,7 +877,7 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
     # export fitting coefs
     sbe43_coefs = pd.DataFrame.from_dict(
         sbe43_dict, orient="index", columns=["Soc", "Voffset", "Tau20", "Tcorr", "E"]
-    ).applymap(lambda x: np.format_float_scientific(x, precision=4, exp_digits=1))
+    ).map(lambda x: np.format_float_scientific(x, precision=4, exp_digits=1))
     sbe43_coefs.to_csv(cfg.dirs["logs"] + "sbe43_coefs.csv")
 
     return True

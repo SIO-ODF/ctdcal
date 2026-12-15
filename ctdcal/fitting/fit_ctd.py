@@ -172,7 +172,7 @@ def calibrate_temperature(
         t_flag.sort_index().to_csv(report_file, index=False)
 
         # export temp fit params (formated to 5 sig figs, scientific notation)
-        t_fit_coefs[coef_names] = t_fit_coefs[coef_names].applymap(
+        t_fit_coefs[coef_names] = t_fit_coefs[coef_names].map(
             lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
         )
         report_file = Path(report_dir, "fit_coef_%s.csv" % sensor_cols[sensor_idx])
@@ -376,7 +376,7 @@ def calibrate_conductivity(
         c_flag.sort_index().to_csv(report_file, index=False)
 
         # export cond fit params
-        c_fit_coefs[coef_names] = c_fit_coefs[coef_names].applymap(
+        c_fit_coefs[coef_names] = c_fit_coefs[coef_names].map(
             lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
         )
         report_file = Path(report_dir, "fit_coef_%s.csv" % c_cols[sensor_idx])

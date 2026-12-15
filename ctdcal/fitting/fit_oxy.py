@@ -430,7 +430,7 @@ def calibrate_oxy(
     # export fitting coefs
     sbe43_coefs = pd.DataFrame.from_dict(
         sbe43_dict, orient="index", columns=["Soc", "Voffset", "Tau20", "Tcorr", "E"]
-    ).applymap(lambda x: np.format_float_scientific(x, precision=4, exp_digits=1))
+    ).map(lambda x: np.format_float_scientific(x, precision=4, exp_digits=1))
     outfile = Path(report_dir, "sbe43_coefs.csv")
     sbe43_coefs.to_csv(outfile)
 

@@ -267,7 +267,7 @@ def calibrate_rinko(
 
     # export fitting coefs
     outfile = Path(report_dir, "rinko_coefs.csv")
-    coefs_df.applymap(
+    coefs_df.map(
         lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
     ).to_csv(outfile)
 
@@ -431,7 +431,7 @@ def calibrate_oxy(btl_df, time_df, ssscc_list):
     )
 
     # export fitting coefs
-    coefs_df.applymap(
+    coefs_df.map(
         lambda x: np.format_float_scientific(x, precision=4, exp_digits=1)
     ).to_csv(cfg.dirs["logs"] + "rinko_coefs.csv")
 
